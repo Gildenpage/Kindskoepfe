@@ -4482,31 +4482,34 @@ function signupRoleSort(a,b){
 }
 
 
-function renderFreeRoleSlots(count, openTanks=0, openHeals=0){
+function renderFreeRoleSlots(count, openTanks=0, openHeals=0, openDD=0, type="raid", id=null){
   const roles=[
-    ...Array(Math.max(0,openTanks)).fill(["tank","🛡️"]),
-    ...Array(Math.max(0,openHeals)).fill(["heal","💚"])
+    ...Array(Math.max(0,openTanks)).fill(["tank","🛡️","Tank"]),
+    ...Array(Math.max(0,openHeals)).fill(["heal","💚","Heiler"]),
+    ...Array(Math.max(0,openDD)).fill(["dd","⚔️","DD"])
   ];
-  // Übrige freie Plätze bleiben neutral, bekommen aber ein sehr dezentes DD-Symbol.
-  while(roles.length<count) roles.push(["dd","⚔️"]);
+  // Freie Plätze außerhalb der konfigurierten Rollenlimits bleiben neutral.
+  while(roles.length<count) roles.push(["dd","👥",null]);
 
-  return roles.slice(0,count).map(([role,icon])=>`
-    <div class="player-card">
-      <span class="empty-slot ${role}-slot">
+  return roles.slice(0,count).map(([role,icon,roleName])=>`
+    <div class="player-card free-slot-card">
+      <button type="button" class="empty-slot ${role}-slot clickable-free-slot" onclick="openSignup('${type}',${Number(id)}${roleName?`, '${roleName}'`:''})" title="${roleName?`Für ${roleName} anmelden`:'Anmeldung öffnen'}">
         <span class="free-slot-watermark" aria-hidden="true">${icon}</span>
-        <span class="free-slot-label">Freier Platz</span>
-      </span>
+        <span class="free-slot-label">${roleName?`Freier ${roleName}-Platz`:'Freier Platz'}</span>
+        <span class="free-slot-action">Klicken zum Anmelden</span>
+      </button>
     </div>
   `).join("");
 }
 
-function renderFreeOffgameSlots(count){
+function renderFreeOffgameSlots(count, id){
   return Array(Math.max(0,count)).fill(0).map(()=>`
     <div class="player-card offgame-player-card offgame-empty-card">
-      <span class="empty-slot dd-slot">
+      <button type="button" class="empty-slot dd-slot clickable-free-slot" onclick="openSignup('event',${Number(id)})" title="Für dieses Event anmelden">
         <span class="free-slot-watermark" aria-hidden="true">🌐</span>
         <span class="free-slot-label">Freier Platz</span>
-      </span>
+        <span class="free-slot-action">Klicken zum Anmelden</span>
+      </button>
     </div>
   `).join("");
 }
@@ -4575,7 +4578,7 @@ function renderRaids(){
    const openTanks=Math.max(0,Number(r.tank_limit||0)-tanks);
    const openHeals=Math.max(0,Number(r.heal_limit||0)-heals);
    const ph=confirmed.map(cardPlayer).join("")+
-     renderFreeRoleSlots(free,openTanks,openHeals);
+     renderFreeRoleSlots(free,openTanks,openHeals,Math.max(0,Number(r.dd_limit||0)-dds),"raid",r.id);
 
    const benchCards=bench.length
      ? `<div class="player-grid status-player-grid">${bench.map(cardPlayer).join("")}</div>`
@@ -4772,8 +4775,8 @@ function renderEvents(){
    const openTanks=Math.max(0,Number(e.tank_limit||0)-tanks);
    const openHeals=Math.max(0,Number(e.heal_limit||0)-heals);
    const ph=confirmed.map(cardPlayer).join("")+(offgame
-     ? renderFreeOffgameSlots(free)
-     : renderFreeRoleSlots(free,openTanks,openHeals));
+     ? renderFreeOffgameSlots(free,e.id)
+     : renderFreeRoleSlots(free,openTanks,openHeals,Math.max(0,Number(e.dd_limit||0)-dds),"event",e.id));
    const benchCards=bench.length?`<div class="player-grid status-player-grid">${bench.map(cardPlayer).join("")}</div>`:'<span class="muted">Keine Einträge</span>';
    const statusList=(arr)=>arr.length?`<div class="player-grid status-player-grid">${arr.map(cardPlayer).join("")}</div>`:'<span class="muted">Keine Einträge</span>';
    const requirementHtml=offgame
@@ -4969,8 +4972,10 @@ function isOffgameEvent(item){
 
 /* ===== ANMELDUNG ===== */
 let raidSignupContext = null;
+let raidSignupRequestedRole = null;
 
-function openSignup(type,id){
+function openSignup(type,id,requestedRole=null){
+  raidSignupRequestedRole=requestedRole;
   const item=type==="raid"?raids.find(x=>x.id===id):events.find(x=>x.id===id);
   if(!item)return;
 
@@ -4993,7 +4998,7 @@ Melde dich einfach mit deinem Pin* an und sei dabei !</span></div>
 
   const logged=getLoggedInRaidProfile();
   if(logged){
-    raidSignupContext={type,id,pin:logged.pin,player:logged.player,characters:logged.characters};
+    raidSignupContext={type,id,pin:logged.pin,player:logged.player,characters:logged.characters,requestedRole};
     renderRaidSignupForm();
     return;
   }
@@ -5091,17 +5096,22 @@ async function verifyRaidSignupPin(type,id){
     return;
   }
 
-  raidSignupContext={type,id,pin,player:data.player_name,characters:chars};
+  raidSignupContext={type,id,pin,player:data.player_name,characters:chars,requestedRole:raidSignupRequestedRole};
   renderRaidSignupForm();
 }
 
 function renderRaidSignupForm(){
   if(!raidSignupContext)return;
-  const {type,id,pin,player,characters}=raidSignupContext;
+  const {type,id,pin,player,characters,requestedRole}=raidSignupContext;
   const item=type==="raid"?raids.find(x=>x.id===id):events.find(x=>x.id===id);
   if(!item)return;
 
-  const options=characters.map((c,i)=>`<option value="${i}">${escapeHTML(c.character_name)} · ${escapeHTML(c.class_name)} · ${escapeHTML(c.spec)}${(c.Offspec??c.offspec??c.spec2)?` · ${escapeHTML(c.Offspec??c.offspec??c.spec2)}`:""}</option>`).join("");
+  const matchingRoleIndex=requestedRole?characters.findIndex(c=>String(c.role||"")===requestedRole):-1;
+  const selectedCharacterIndex=matchingRoleIndex>=0?matchingRoleIndex:0;
+  const options=characters.map((c,i)=>`<option value="${i}" ${i===selectedCharacterIndex?"selected":""}>${escapeHTML(c.character_name)} · ${escapeHTML(c.class_name)} · ${escapeHTML(c.spec)}${(c.Offspec??c.offspec??c.spec2)?` · ${escapeHTML(c.Offspec??c.offspec??c.spec2)}`:""}</option>`).join("");
+  const requestedRoleHint=requestedRole
+    ? `<div class="rk-signup-context"><strong>🎯 Gewünschter Platz: ${escapeHTML(requestedRole)}</strong><br><span class="muted">Bitte wähle einen Charakter mit der Rolle ${escapeHTML(requestedRole)}. Die Rolle wird vor dem Speichern geprüft.</span></div>`
+    : "";
 
   openModal(`<h2>${type==="raid"?"⚔️ Raid-Anmeldung":"🎉 Event-Anmeldung"}</h2>
     <p class="muted">${escapeHTML(item.name)}</p>
@@ -5110,6 +5120,7 @@ function renderRaidSignupForm(){
       <strong>👤 Eingeloggt als: ${escapeHTML(player)}</strong><br>
       <span class="muted">Dein Raidprofil ist aktiv. Wähle jetzt den Charakter, mit dem du dich anmelden möchtest.</span>
     </div>
+    ${requestedRoleHint}
 
     <div class="form-group">
       <label>Charakter *</label>
@@ -5174,6 +5185,10 @@ async function saveRaidkaderSignup(){
 
   if(!c){
     alert("Bitte einen Charakter auswählen.");
+    return;
+  }
+  if(raidSignupContext.requestedRole && String(c.role||"")!==raidSignupContext.requestedRole){
+    alert("Du hast einen freien "+raidSignupContext.requestedRole+"-Platz angeklickt. Bitte wähle einen Charakter mit genau dieser Rolle oder melde dich über den normalen Anmeldebutton an.");
     return;
   }
 
@@ -7266,4 +7281,8 @@ nav .nav-main > button:first-child:hover{
     font-size:10.5px !important;
   }
 }
+
+.clickable-free-slot{width:100%;min-height:100%;border:1px dashed var(--border-color,rgba(255,255,255,.2));background:transparent;color:inherit;font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;transition:background .18s ease,border-color .18s ease,transform .18s ease}
+.clickable-free-slot:hover,.clickable-free-slot:focus-visible{background:rgba(255,255,255,.07);border-color:currentColor;outline:none;transform:translateY(-1px)}
+.free-slot-action{font-size:.72rem;color:#fff;opacity:1}
 </style>
