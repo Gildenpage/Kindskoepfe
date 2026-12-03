@@ -4627,7 +4627,6 @@ function renderRaids(){
          </div>
        </div>
        <div class="signup-actions-row">
-         <button class="btn btn-primary" onclick="openSignup('raid',${r.id})">${getLoggedInRaidProfile() ? '➕ Anmeldung' : '+ Anmeldung'}</button>
          <button class="btn btn-secondary" onclick="openManageSignupChooserFor('raid',${r.id})">${getLoggedInRaidProfile() ? '⚙️ Meine Anmeldung verwalten' : '🔑 Meine Anmeldung verwalten'}</button>
        </div>
        <p class="signup-roster-hint">${getLoggedInRaidProfile() ? '<strong>Raidprofil aktiv:</strong> Deine Anmeldung wird automatisch deinem eingeloggten Profil zugeordnet – kein PIN nötig.' : '<strong>Hinweis:</strong> Noch keinen Account/Pin* zum anmelden ? Registriere dich zuerst, um dich hier für ein Raid anzumelden !'}</p>
@@ -4813,7 +4812,6 @@ Anders als bei unseren Raids gibt es hier keine festen Plätze für Tanks, Heile
          <div class="status-group absent"><h4>🚫 Abwesend (${absent.length})</h4>${statusList(absent)}</div>
        </div>
        <div class="signup-actions-row">
-         <button class="btn btn-primary" onclick="openSignup('event',${e.id})">${getLoggedInRaidProfile() ? '➕ Anmeldung' : '+ Anmeldung'}</button>
          <button class="btn btn-secondary" onclick="openManageSignupChooserFor('event',${e.id})">${getLoggedInRaidProfile() ? '⚙️ Meine Anmeldung verwalten' : '🔑 Meine Anmeldung verwalten'}</button>
        </div>
        <p class="signup-roster-hint">${offgame
