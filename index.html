@@ -7283,4 +7283,37 @@ nav .nav-main > button:first-child:hover{
 .clickable-free-slot{width:100%;min-height:100%;border:1px dashed var(--border-color,rgba(255,255,255,.2));background:transparent;color:inherit;font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;transition:background .18s ease,border-color .18s ease,transform .18s ease}
 .clickable-free-slot:hover,.clickable-free-slot:focus-visible{background:rgba(255,255,255,.07);border-color:currentColor;outline:none;transform:translateY(-1px)}
 .free-slot-action{font-size:.72rem;color:#fff;opacity:1}
+
+/* Deutlich sichtbare Rollen-Symbole in freien Anmeldeplätzen */
+.empty-slot .free-slot-watermark{
+  z-index:0 !important;
+  font-size:76px !important;
+  opacity:.26 !important;
+  filter:saturate(1.35) brightness(1.12) !important;
+  text-shadow:0 2px 14px rgba(0,0,0,.42);
+}
+.empty-slot.tank-slot .free-slot-watermark{
+  color:#8fc5ff !important;
+  opacity:.34 !important;
+}
+.empty-slot.heal-slot .free-slot-watermark{
+  color:#72f0a2 !important;
+  opacity:.34 !important;
+}
+.empty-slot.dd-slot .free-slot-watermark{
+  color:#ff9b9b !important;
+  opacity:.30 !important;
+}
+.empty-slot .free-slot-label{
+  z-index:1 !important;
+  color:#d5deeb !important;
+  font-weight:700;
+  text-shadow:0 1px 5px rgba(0,0,0,.95);
+}
+.empty-slot .free-slot-action{
+  position:relative;
+  z-index:1;
+  text-shadow:0 1px 5px rgba(0,0,0,.95);
+}
+
 </style>
