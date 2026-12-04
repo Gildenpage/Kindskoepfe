@@ -3957,6 +3957,74 @@ main > .raid-list-promo.raid-list-promo-wide{
 /* Die bisherigen Einstiegskarten wurden durch die Navbar ersetzt. */
 .profile-top-layout{display:none!important;}
 </style>
+
+<style id="participant-progress-gold-silver-particles">
+/* Teilnehmerbalken: nur 10 % höher (18 px -> rund 20 px) */
+.progress{
+  height:20px !important;
+}
+
+/* Bewegliche Gold- und Silberpartikel auf dem gefüllten Balken */
+.progress .progress-bar{
+  position:relative;
+  overflow:hidden;
+  isolation:isolate;
+}
+.progress .progress-bar::before,
+.progress .progress-bar::after,
+.progress.progress-complete .progress-bar::before,
+.progress.progress-complete .progress-bar::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  display:block;
+  pointer-events:none;
+  background-repeat:repeat;
+  mix-blend-mode:screen;
+}
+.progress .progress-bar::before,
+.progress.progress-complete .progress-bar::before{
+  opacity:.88 !important;
+  background-image:
+    radial-gradient(circle,rgba(255,244,190,.98) 0 1.15px,transparent 1.9px),
+    radial-gradient(circle,rgba(255,211,91,.95) 0 1.45px,transparent 2.2px),
+    radial-gradient(circle,rgba(255,255,255,.96) 0 .95px,transparent 1.8px),
+    radial-gradient(circle,rgba(221,230,242,.95) 0 1.2px,transparent 2px);
+  background-size:43px 17px,67px 19px,53px 13px,79px 18px;
+  background-position:0 2px,17px 11px,29px 5px,8px 14px;
+  animation:participantGoldSilverDrift 5.5s linear infinite,participantParticleTwinkle 2.2s ease-in-out infinite alternate;
+}
+.progress .progress-bar::after,
+.progress.progress-complete .progress-bar::after{
+  opacity:.72 !important;
+  background-image:
+    radial-gradient(circle,rgba(255,224,132,.95) 0 1px,transparent 1.8px),
+    radial-gradient(circle,rgba(232,239,250,.98) 0 1.25px,transparent 2px),
+    radial-gradient(circle,rgba(255,248,218,.9) 0 .8px,transparent 1.6px);
+  background-size:59px 19px,73px 17px,37px 15px;
+  background-position:24px 12px,4px 3px,13px 8px;
+  animation:participantSilverGoldDrift 7s linear infinite,participantParticleTwinkle 1.8s ease-in-out infinite alternate-reverse;
+}
+@keyframes participantGoldSilverDrift{
+  from{background-position:0 2px,17px 11px,29px 5px,8px 14px}
+  to{background-position:172px 2px,-184px 11px,241px 5px,-158px 14px}
+}
+@keyframes participantSilverGoldDrift{
+  from{background-position:24px 12px,4px 3px,13px 8px}
+  to{background-position:-212px 12px,296px 3px,-148px 8px}
+}
+@keyframes participantParticleTwinkle{
+  from{filter:brightness(.82);}
+  to{filter:brightness(1.45);}
+}
+@media(prefers-reduced-motion:reduce){
+  .progress .progress-bar::before,
+  .progress .progress-bar::after,
+  .progress.progress-complete .progress-bar::before,
+  .progress.progress-complete .progress-bar::after{animation:none !important;}
+}
+</style>
+
 </head>
 <body>
 <header class="hero">
