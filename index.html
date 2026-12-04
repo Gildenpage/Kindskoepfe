@@ -4652,6 +4652,7 @@ function openEventForm(id=null){
      <p class="signup-status-help">Für ein Offgameevent werden Klasse, Spec, Offspec, GS und Rolle nicht benötigt. Die Anmeldung läuft ausschließlich über ein bestehendes Spielerprofil.</p>
    </div>
    <div class="form-row"><div class="form-group"><label>Datum *</label><input type="date" id="eventDate" value="${e?.date||""}"></div><div class="form-group"><label>Startzeit *</label><input type="time" id="eventTime" value="${e?.time||"20:00"}"></div></div>
+   <div class="form-group"><label>Treffpunkt</label><input type="text" id="eventMeetingPoint" maxlength="200" placeholder="z. B. Eingang, Discord, Stadt/Ort ..." value="${e?escapeHTML(e.meeting_point||""):""}"></div>
    <div class="form-group"><label>Maximale Teilnehmer *</label><input type="number" id="eventMax" min="1" max="100" value="${e?.max||10}"></div>
    <div id="eventRoleLimits" class="role-limit-form">
      <div><label>🛡️ Tanks</label><input type="number" id="eventTank" min="100" value="${e?.tank_limit??2}"></div>
@@ -4677,6 +4678,7 @@ async function saveEvent(id){
    type:offgame?"Offgameevent":(document.getElementById("eventType").value.trim()||"Event"),
    date:document.getElementById("eventDate").value,
    time:document.getElementById("eventTime").value,
+   meeting_point:document.getElementById("eventMeetingPoint").value.trim(),
    max,
    // Offgameevents haben keine sichtbaren Rollenlimits. Für die bestehende
    // Supabase-RPC verwenden wir DD nur als technische Sammelrolle und geben ihr
@@ -4779,8 +4781,7 @@ function renderEvents(){
    const benchCards=bench.length?`<div class="player-grid status-player-grid">${bench.map(cardPlayer).join("")}</div>`:'<span class="muted">Keine Einträge</span>';
    const statusList=(arr)=>arr.length?`<div class="player-grid status-player-grid">${arr.map(cardPlayer).join("")}</div>`:'<span class="muted">Keine Einträge</span>';
    const requirementHtml=offgame
-     ? `<div class="offgame-signup-note"><strong>🌐 Off Game Event</strong><span>Für dieses Event meldest du dich einfach nur mit deinem Profilnamen an !<br>
-Anders als bei unseren Raids gibt es hier keine festen Plätze für Tanks, Heiler oder DDs. Klasse, Spec, Offspec, GS oder Rolle spielen absolut keine Rolle !<br>Melde dich einfach an und sei dabei !</span></div>`
+     ? ``
      : `<div class="requirements raid-role-summary">
          <div class="requirement tank"><strong>${tanks}/${e.tank_limit}</strong>🛡️ Tanks</div>
          <div class="requirement heal"><strong>${heals}/${e.heal_limit}</strong>💚 Heiler</div>
@@ -4795,6 +4796,7 @@ Anders als bei unseren Raids gibt es hier keine festen Plätze für Tanks, Heile
            <div class="card-meta-row"><span class="card-meta-icon">👥</span><span>Teilnehmer</span><strong>${e.max}</strong></div>
            <div class="card-meta-row"><span class="card-meta-icon">📅</span><span>Datum</span><strong>${formatDate(e.date)}</strong></div>
            <div class="card-meta-row"><span class="card-meta-icon">🕐</span><span>Uhrzeit</span><strong>${escapeHTML(formatDisplayTime(e.time))} Uhr</strong></div>
+           ${e.meeting_point?`<div class="card-meta-row"><span class="card-meta-icon">📍</span><span>Treffpunkt</span><strong>${escapeHTML(e.meeting_point)}</strong></div>`:""}
          </div>
        </div>
        ${isAdmin?`<div class="card-admin-actions"><button class="btn btn-secondary btn-small" onclick="openEventForm(${e.id})">✏️ Bearbeiten</button> <button class="btn btn-danger btn-small" onclick="deleteEvent(${e.id})">🗑️ Löschen</button></div>`:""}
