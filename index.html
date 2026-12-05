@@ -5050,13 +5050,11 @@ function openSignup(type,id,requestedRole=null){
   if(type==="event" && isOffgameEvent(item)){
     const logged=getLoggedInRaidProfile();
     if(logged){ openOffgameSignupForm(id,logged); return; }
-    openModal(`<h2>🌐 Offgameevent-Anmeldung</h2>
+    openModal(`<h2>🌐 Event-Anmeldung</h2>
       <p class="muted">${escapeHTML(item.name)}</p>
-      <div class="rk-signup-context"><strong>👤 Anmeldung über dein Spielerprofil</strong><br>
-      <span class="muted">Für dieses Event meldest du dich einfach nur mit deinem Spielerprofil-PIN * an !<br>
-Anders als bei unseren Raids gibt es hier keine festen Plätze für Tanks, Heiler oder DDs. Klasse, Spec, Offspec, GS oder Rolle spielen absolut keine Rolle !<br>
-Melde dich einfach mit deinem Pin* an und sei dabei !</span></div>
-      <div class="form-group"><label>Spielerprofil-PIN *</label>
+      <div class="rk-signup-context"><strong>👤 Anmeldung mit Spielerprofil</strong><br>
+      <span class="muted">Melde dich einfach mit deinem Pin* an und sei dabei !</span></div>
+      <div class="form-group"><label>Dein PIN*</label>
       <input id="signupPin" inputmode="numeric" pattern="[0-9]{4,20}" maxlength="20" type="password" autocomplete="off" placeholder="4–20 Ziffern">
       <p class="signup-status-help"></p></div>
       <div class="modal-actions"><button class="btn btn-secondary" onclick="closeModal()">Abbrechen</button>
@@ -5073,9 +5071,9 @@ Melde dich einfach mit deinem Pin* an und sei dabei !</span></div>
 
   openModal(`<h2>${type==="raid"?"⚔️ Raid-Anmeldung":"🎉 Event-Anmeldung"}</h2>
     <p class="muted">${escapeHTML(item.name)}</p>
-    <div class="rk-signup-context"><strong>🔐 Anmeldung über dein Raidkader-Profil</strong><br>
-    <span class="muted">Verwende den PIN deines Raidkader-Profils. Danach kannst du einen dort eingetragenen Charakter auswählen.</span></div>
-    <div class="form-group"><label>Raidkader-PIN *</label>
+    <div class="rk-signup-context"><strong>🔐 Anmeldung mit Spielerprofil</strong><br>
+    <span class="muted">Verwende dein PIN*. Danach kannst du ein von dir eingetragenen Charakter auswählen.</span></div>
+    <div class="form-group"><label>Dein PIN*</label>
     <input id="signupPin" inputmode="numeric" pattern="[0-9]{4,20}" maxlength="20" type="password" autocomplete="off" placeholder="4–20 Ziffern">
     <p class="signup-status-help">Du kannst dich nur mit einem bestehenden Raidkader-Profil anmelden.</p></div>
     <p id="raidSignupNoProfileHint" class="signup-roster-hint"><strong>Noch kein Raidkader-Profil?</strong> Erstelle zuerst dein Profil.</p>
