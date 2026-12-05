@@ -7387,3 +7387,18 @@ nav .nav-main > button:first-child:hover{
 }
 
 </style>
+
+
+
+<style id="countdown-descender-visibility-fix">
+/* Mehr Platz unter den Countdown-Zeichen, damit z. B. das g in „Tage“
+   nicht an der unteren Zeilenkante abgeschnitten wird. */
+.countdown-value{
+  line-height:1.45!important;
+  padding-bottom:4px;
+  overflow:visible!important;
+}
+@media(max-width:600px){
+  .countdown-value{line-height:1.5!important;padding-bottom:5px}
+}
+</style>
