@@ -1741,6 +1741,8 @@ nav{
 <div class="roster-stat-copy">
 <div class="roster-stat-label">ANGEMELDETE SPIELER</div>
 <div class="roster-stat-value" id="playerCount">–</div>
+<div class="roster-created-chars-label">ERSTELLTE CHARS</div>
+<div class="roster-role-counts" id="rosterRoleCounts" aria-label="Rollenverteilung"><span class="role-count tank-count"><b>–</b><span>Tanks</span></span><span class="role-count heal-count"><b>–</b><span>Heiler</span></span><span class="role-count dd-count"><b>–</b><span>DD´s</span></span></div>
 </div>
 </div>
 <div class="roster-search">
@@ -1890,6 +1892,18 @@ function render(){
   const players=Object.values(groups);
   // Anzahl der angelegten Spielerprofile (ein Spieler = ein Profil, unabhängig von der Charakteranzahl)
   $("playerCount").textContent=new Set(rows.map(r=>String(r.player_name||"").trim().toLowerCase()).filter(Boolean)).size;
+
+  // Rollenverteilung der angemeldeten Charaktere nach ihrer Hauptrolle.
+  // Jeder Charakter zählt einmal; optionale Offspec-Rollen werden nicht mitgezählt.
+  const roleCounts={Tank:0,Heiler:0,DD:0};
+  rows.forEach(r=>{
+    const role=String(r.role||"").trim();
+    if(Object.prototype.hasOwnProperty.call(roleCounts,role)) roleCounts[role]++;
+  });
+  const roleCountsEl=$("rosterRoleCounts");
+  if(roleCountsEl){
+    roleCountsEl.innerHTML=`<span class="role-count tank-count"><b>${roleCounts.Tank}</b><span>Tanks</span></span><span class="role-count heal-count"><b>${roleCounts.Heiler}</b><span>Heiler</span></span><span class="role-count dd-count"><b>${roleCounts.DD}</b><span>DD´s</span></span>`;
+  }
 
   if(!rows.length){
     $("roster").innerHTML='<div class="empty">Noch keine Charaktere im Raidkader vorhanden.</div>';
@@ -3209,7 +3223,6 @@ body > nav {
   align-self: start;
 }
 </style>
-
 </body>
 
 <style id="raidkader-remove-header-dark-bar">
@@ -3747,5 +3760,186 @@ body > nav {
   top: 0 !important;
   z-index: 99999 !important;
   width: 100% !important;
+}
+</style>
+
+
+<style id="raidkader-role-counts-and-modal-layer-fix">
+/* Rollen-Zähler im selben edlen Zahlenstil wie die Gesamtspielerzahl */
+.roster-role-counts{
+  display:flex;align-items:flex-end;gap:clamp(16px,2.4vw,28px);flex-wrap:wrap;
+  margin-top:14px;position:relative;z-index:4;
+}
+.roster-role-counts .role-count{
+  display:flex;flex-direction:column;align-items:flex-start;gap:3px;
+  padding:0;background:transparent;border:0;border-radius:0;white-space:nowrap;
+}
+.roster-role-counts .role-count b{
+  display:block;font:700 27px/.95 Georgia,serif;letter-spacing:-.7px;
+  color:#f2c955;background:linear-gradient(180deg,#fff0b2,#f6c95d,#a97622);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 4px 9px rgba(246,201,93,.12));
+}
+.roster-role-counts .role-count span{
+  color:#aeb9c1;font:700 9px/1.2 Arial,Helvetica,sans-serif;
+  letter-spacing:1.8px;text-transform:uppercase;
+}
+@media(max-width:600px){
+  .roster-stat{gap:12px;padding:16px}
+  .roster-role-counts{gap:14px;margin-top:12px}
+  .roster-role-counts .role-count b{font-size:23px}
+  .roster-role-counts .role-count span{font-size:8px;letter-spacing:1.3px}
+}
+/* Das Registrierungs-/Login-Modal muss über der fixierten Navigation liegen. */
+#modal{z-index:1000000 !important}
+</style>
+
+<style id="raidkader-role-counts-readable-no-clipping">
+/* Rollen-Zähler: klare Bezeichnungen und genug Zeilenhöhe gegen abgeschnittene Ziffern */
+.roster-role-counts{
+  align-items:flex-start !important;
+  gap:clamp(18px,2.6vw,30px) !important;
+  overflow:visible !important;
+  padding-top:3px !important;
+  padding-bottom:7px !important;
+}
+.roster-role-counts .role-count{
+  align-items:flex-start !important;
+  gap:5px !important;
+  overflow:visible !important;
+}
+.roster-role-counts .role-count b{
+  line-height:1.2 !important;
+  padding:0 2px 5px 0 !important;
+  margin:0 !important;
+  overflow:visible !important;
+  filter:drop-shadow(0 2px 5px rgba(246,201,93,.16)) !important;
+}
+.roster-role-counts .role-count span{
+  color:#e0e5ed !important;
+  font:700 11px/1.35 Arial,Helvetica,sans-serif !important;
+  letter-spacing:1px !important;
+  text-transform:none !important;
+  white-space:nowrap !important;
+}
+@media(max-width:600px){
+  .roster-role-counts{gap:16px !important;padding-top:3px !important;padding-bottom:8px !important}
+  .roster-role-counts .role-count b{font-size:23px !important;line-height:1.2 !important;padding-bottom:5px !important}
+  .roster-role-counts .role-count span{font-size:10px !important;letter-spacing:.7px !important}
+}
+</style>
+
+
+<style id="raidkader-role-label-centering-v3">
+/* Rollenwerte und Beschriftungen sauber mittig zueinander ausrichten. */
+.roster-role-counts{
+  align-items:flex-start !important;
+}
+.roster-role-counts .role-count{
+  align-items:center !important;
+  text-align:center !important;
+  min-width:46px;
+}
+.roster-role-counts .role-count b,
+.roster-role-counts .role-count span{
+  width:100%;
+  text-align:center !important;
+}
+</style>
+
+<style id="raidkader-stat-labels-and-inline-roles-v4">
+/* Gesamtzahl bleibt als angemeldete Spieler beschriftet; darunter folgt die Charakter-Rollenstatistik. */
+.roster-stat-copy{overflow:visible !important;}
+.roster-stat-label{white-space:nowrap;}
+.roster-created-chars-label{
+  margin-top:13px;
+  margin-bottom:5px;
+  color:#cbd2dc;
+  font:700 10px/1.3 Arial,Helvetica,sans-serif;
+  letter-spacing:2px;
+  text-transform:uppercase;
+}
+.roster-role-counts{
+  display:grid !important;
+  grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+  align-items:start !important;
+  justify-items:center !important;
+  gap:clamp(12px,2.4vw,26px) !important;
+  width:100%;
+  max-width:300px;
+  margin-top:3px !important;
+  flex-wrap:nowrap !important;
+}
+.roster-role-counts .role-count{
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:center !important;
+  justify-content:flex-start !important;
+  min-width:0 !important;
+  width:100%;
+  text-align:center !important;
+}
+.roster-role-counts .role-count b,.roster-role-counts .role-count span{
+  display:block;
+  width:100%;
+  text-align:center !important;
+}
+@media(max-width:600px){
+  .roster-created-chars-label{font-size:9px;letter-spacing:1.5px;margin-top:11px;}
+  .roster-role-counts{gap:9px !important;max-width:270px;}
+}
+</style>
+
+<style id="raidkader-final-stat-label-and-role-colors-v6">
+/* Finaler Override: muss nach allen bisherigen Styles stehen. */
+.roster-stat-label,
+.roster-created-chars-label {
+  color: #aeb9c1 !important;
+  font-family: Arial, Helvetica, sans-serif !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: 2.6px !important;
+  line-height: 1.3 !important;
+  text-transform: uppercase !important;
+}
+.roster-created-chars-label {
+  margin-top: 13px !important;
+  margin-bottom: 5px !important;
+}
+/* Nur die Rollenbeschriftungen färben; die Zahlen bleiben gold. */
+.roster-role-counts .tank-count > span {
+  color: #69baff !important;
+  text-shadow: 0 0 8px rgba(70,160,255,.22) !important;
+}
+.roster-role-counts .heal-count > span {
+  color: #73d69a !important;
+  text-shadow: 0 0 8px rgba(75,210,130,.20) !important;
+}
+.roster-role-counts .dd-count > span {
+  color: #ff7777 !important;
+  text-shadow: 0 0 8px rgba(255,85,85,.20) !important;
+}
+.roster-role-counts .role-count {
+  align-items: center !important;
+  text-align: center !important;
+}
+.roster-role-counts .role-count > span {
+  width: 100% !important;
+  text-align: center !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  line-height: 1.35 !important;
+  letter-spacing: 1px !important;
+}
+@media (max-width: 600px) {
+  .roster-stat-label,
+  .roster-created-chars-label {
+    font-size: 10px !important;
+    letter-spacing: 2px !important;
+  }
+  .roster-role-counts .role-count > span {
+    font-size: 10px !important;
+    letter-spacing: .7px !important;
+  }
 }
 </style>
