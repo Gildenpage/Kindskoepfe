@@ -1813,7 +1813,7 @@ async function handleNavLoginClick(){
   }
   openModal(`<h2>🔑 Raidkader Login</h2>
     <p class="muted">Melde dich ausschließlich mit deinem persönlichen PIN an. Der Spielername wird automatisch über dein Profil erkannt.</p>
-    <div class="form-group"><label>PIN</label><input id="navPin" type="password" inputmode="numeric" pattern="[0-9]{4,20}" maxlength="20" autocomplete="current-password" placeholder="4–20 Ziffern"></div>
+    <div class="form-group"><label>PIN</label><input id="navPin" type="password" maxlength="20" autocomplete="current-password" placeholder="Bisheriger oder neuer PIN"></div>
     <div class="modal-actions">
       <button class="btn btn-secondary" onclick="closeModal()">Abbrechen</button>
       <button class="btn btn-primary" onclick="loginRaidNav()">Einloggen</button>
@@ -1822,7 +1822,7 @@ async function handleNavLoginClick(){
 }
 async function loginRaidNav(){
   const pin=$("navPin")?.value.trim()||"";
-  if(!/^\d{4,20}$/.test(pin))return alert("Bitte deinen 4–20-stelligen PIN eingeben.");
+  if(!isExistingRaidPinValid(pin))return alert("Bitte einen gültigen bisherigen oder neuen PIN eingeben.");
   const {data,error}=await sb.rpc("get_raidkader_signup_context",{p_pin:pin});
   if(error)return alert(error.message);
   if(!data?.ok)return alert(data?.message||"PIN falsch oder Profil nicht gefunden.");
@@ -1951,6 +1951,10 @@ document.getElementById("playerSearch").addEventListener("keydown",e=>{
   }
 });
 
+
+function isExistingRaidPinValid(pin){const value=String(pin||"").trim();return /^\d{4,20}$/.test(value)||/^(?=.*[A-Za-z])[A-Za-z0-9]{6,20}$/.test(value);}
+function isNewRaidPinValid(pin){return /^(?=.*[A-Za-z])[A-Za-z0-9]{6,20}$/.test(String(pin||"").trim());}
+
 function profileForm(player="",mode="create",existing=null){
   formMode=mode;const add=mode==="add";const e=existing||{};
   openModal(add?`<div class="add-character-form">
@@ -1977,8 +1981,8 @@ function profileForm(player="",mode="create",existing=null){
     <div class="form-group"><label>2. Spezialisierung / Offspec <span class="muted">(optional)</span></label><select id="pSpec2"><option value="">Keine Offspec</option></select></div>
     <div class="form-group"><label>Offspec-Rolle</label><select id="pRole2" disabled><option>Automatisch</option></select></div>
     <div class="form-group profile-single"><label>Gegenstandsstufe *</label><input id="pIlvl" type="number" min="1" max="999" value="${esc(e.item_level||"")}" placeholder="z. B. 20"></div>
-    <div class="form-group profile-single"><label>Persönlicher PIN *</label><input id="pPin" type="password" inputmode="numeric" maxlength="20" autocomplete="new-password" placeholder="4–20 Ziffern"></div>
-    <div class="pin-hint">Gebe deinem Profil einen 4-20 stelligen Pin* und merke ihn dir gut !<br>Über Login kannst du weitere Characktere hinzuzufügen / bearbeiten oder dich für Events und Raids anmelden.</div>
+    <div class="form-group profile-single"><label>Persönlicher PIN *</label><input id="pPin" type="password" minlength="6" maxlength="20" autocomplete="new-password" placeholder="6–20 Zeichen, mindestens 1 Buchstabe"></div>
+    <div class="pin-hint">Vergib einen 6–20 Zeichen langen PIN mit mindestens einem Buchstaben und merke ihn dir gut!<br>Über Login kannst du weitere Characktere hinzuzufügen / bearbeiten oder dich für Events und Raids anmelden.</div>
   </div><div class="modal-actions"><button class="btn btn-secondary" onclick="closeModal()">Abbrechen</button><button class="btn btn-primary" onclick="saveProfile()">➕ Profil & Charakter speichern</button></div>`);
   if($("pClass").value){updateSpecs("pClass","pSpec","pRole","pSpec2","pRole2");if(e.spec)$("pSpec").value=e.spec;$("pSpec").onchange();if(getOffspec(e))$("pSpec2").value=getOffspec(e);$("pSpec2").onchange();}
 }
@@ -2038,7 +2042,7 @@ async function saveProfile(){
     }
 
     const pin=$("pPin").value.trim();
-    if(!/^\d{4,20}$/.test(pin))return alert("PIN muss 4–20 Ziffern enthalten.");
+    if(!isNewRaidPinValid(pin))return alert("Der neue PIN muss 6–20 Zeichen lang sein und mindestens einen Buchstaben enthalten (nur Buchstaben und Zahlen).");
 
     // In Supabase existieren zwei create_raidkader_profile-Funktionen.
     // Die aktuelle verwendet 7 Parameter; danach wird die Offspec separat
@@ -2122,7 +2126,7 @@ function addChar(player){
     profileForm(player,"add");
     return;
   }
-  openModal(`<h2>🔑 PIN erforderlich</h2><p class="muted">Für <strong>${esc(player)}</strong> bitte deinen persönlichen PIN eingeben.</p><div class="form-group"><label>PIN</label><input id="verifyPin" type="password" inputmode="numeric" maxlength="20"></div><div class="modal-actions"><button class="btn btn-secondary" onclick="closeModal()">Abbrechen</button><button class="btn btn-primary" onclick='verifyAdd(${JSON.stringify(player)})'>🔓 Bestätigen</button></div>`);
+  openModal(`<h2>🔑 PIN erforderlich</h2><p class="muted">Für <strong>${esc(player)}</strong> bitte deinen persönlichen PIN eingeben.</p><div class="form-group"><label>PIN</label><input id="verifyPin" type="password" maxlength="20"></div><div class="modal-actions"><button class="btn btn-secondary" onclick="closeModal()">Abbrechen</button><button class="btn btn-primary" onclick='verifyAdd(${JSON.stringify(player)})'>🔓 Bestätigen</button></div>`);
 }
 async function verifyAdd(player){const pin=$("verifyPin").value.trim();const {data,error}=await sb.rpc("get_raidkader_signup_context",{p_pin:pin});if(error)return alert(error.message);if(!data?.ok||String(data.player_name||"").trim().toLowerCase()!==String(player).trim().toLowerCase())return alert("PIN falsch oder Profil nicht gefunden.");verifiedPlayer=String(data.player_name||player).trim();verifiedPin=pin;managePlayer=verifiedPlayer;managePin=pin;closeModal();profileForm(verifiedPlayer,"add")}
 
@@ -2135,7 +2139,7 @@ async function manage(player=""){
       return;
     }
   }
-  openModal(`<h2>🔑 PIN erforderlich</h2><p class="muted">Bitte gib deinen PIN für das Profil <strong>${esc(player)}</strong> ein, um Charaktere zu bearbeiten oder zu löschen.</p><input type="hidden" id="mPlayer" value="${esc(player)}"><div class="form-group"><label>PIN</label><input id="mPin" type="password" inputmode="numeric" maxlength="20"></div><div class="modal-actions"><button class="btn btn-secondary" onclick="closeModal()">Abbrechen</button><button class="btn btn-primary" onclick="verifyManage()">🔓 Bestätigen</button></div>`);
+  openModal(`<h2>🔑 PIN erforderlich</h2><p class="muted">Bitte gib deinen PIN für das Profil <strong>${esc(player)}</strong> ein, um Charaktere zu bearbeiten oder zu löschen.</p><input type="hidden" id="mPlayer" value="${esc(player)}"><div class="form-group"><label>PIN</label><input id="mPin" type="password" maxlength="20"></div><div class="modal-actions"><button class="btn btn-secondary" onclick="closeModal()">Abbrechen</button><button class="btn btn-primary" onclick="verifyManage()">🔓 Bestätigen</button></div>`);
 }
 
 async function verifyManage(){
