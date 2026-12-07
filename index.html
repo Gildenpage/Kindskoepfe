@@ -4322,7 +4322,8 @@ async function removeRaidPlayer(rid,pid){
  showToast("🗑️ Anmeldung entfernt.");
 }
 function normalizeName(v){return String(v||"").trim();}
-function pinIsValid(pin){return /^\d{4,20}$/.test(String(pin||"").trim());}
+function pinIsValid(pin){const value=String(pin||"").trim();return /^\d{4,20}$/.test(value)||/^(?=.*[A-Za-z])[A-Za-z0-9]{6,20}$/.test(value);}
+function newProfilePinIsValid(pin){return /^(?=.*[A-Za-z])[A-Za-z0-9]{6,20}$/.test(String(pin||"").trim());}
 
 function openManageSignupChooser(){
   if(!supabaseClient){alert("Supabase ist noch nicht eingerichtet.");return;}
@@ -4330,7 +4331,7 @@ function openManageSignupChooser(){
   <p class="muted" style="color:#FFD700;">Gib den PIN deines Raidkader-Profils ein. Danach kannst du deine Raid-/Event-Anmeldungen bearbeiten oder löschen.</p>
   <div class="form-group"><label>Raid / Event *</label><select id="manageItemType"><option value="raid">⚔️ Raid</option><option value="event">🎉 Event</option></select></div>
   <div class="form-group"><label>Eintrag *</label><select id="manageItemId"></select></div>
-  <div class="form-group"><label>Persönlicher PIN *</label><input id="managePin" inputmode="numeric" pattern="[0-9]{4,20}" maxlength="20" type="password" autocomplete="off" placeholder="4–20 Ziffern"></div>
+  <div class="form-group"><label>Persönlicher PIN *</label><input id="managePin" maxlength="20" type="password" autocomplete="off" placeholder="Bisheriger oder neuer PIN"></div>
   <p class="signup-status-help" style="color:#FFD700;">* Gib den PIN ein, den du bei der Erstellung deines Raidkader-Profils vergeben hast. Teile ihn mit niemandem.</p>
   <div class="modal-actions"><button class="btn btn-secondary" onclick="closeModal()">Abbrechen</button><button class="btn btn-primary" onclick="lookupManagedSignup()">Weiter</button></div>`);
   document.getElementById("manageItemType").addEventListener("change",updateManageItems);
@@ -4973,7 +4974,7 @@ function openProfileLogin(){
     <p class="muted">Melde dich mit dem persönlichen PIN deines Raidprofils an. Du hast kein Pin ? Registriere dich auf der Startseite. Danach kannst dich direkt für Events oder Raids anmelden.</p>
     <div class="form-group">
       <label>Dein Event/Raidprofil-PIN *</label>
-      <input id="profileLoginPin" inputmode="numeric" pattern="[0-9]{4,20}" maxlength="20" type="password" autocomplete="current-password" placeholder="4–20 Ziffern">
+      <input id="profileLoginPin" maxlength="20" type="password" autocomplete="current-password" placeholder="Bisheriger oder neuer PIN">
     </div>
     <p class="signup-status-help"></p>
     <div class="modal-actions">
@@ -5055,7 +5056,7 @@ function openSignup(type,id,requestedRole=null){
       <div class="rk-signup-context"><strong>👤 Anmeldung mit Spielerprofil</strong><br>
       <span class="muted">Melde dich einfach mit deinem Pin* an und sei dabei !</span></div>
       <div class="form-group"><label>Dein PIN*</label>
-      <input id="signupPin" inputmode="numeric" pattern="[0-9]{4,20}" maxlength="20" type="password" autocomplete="off" placeholder="4–20 Ziffern">
+      <input id="signupPin" maxlength="20" type="password" autocomplete="off" placeholder="Bisheriger oder neuer PIN">
       <p class="signup-status-help"></p></div>
       <div class="modal-actions"><button class="btn btn-secondary" onclick="closeModal()">Abbrechen</button>
       <button class="btn btn-primary" onclick="verifyOffgameSignupPin(${id})">Weiter</button></div>`);
@@ -5074,7 +5075,7 @@ function openSignup(type,id,requestedRole=null){
     <div class="rk-signup-context"><strong>🔐 Anmeldung mit Spielerprofil</strong><br>
     <span class="muted">Verwende dein PIN*. Danach kannst du ein von dir eingetragenen Charakter auswählen.</span></div>
     <div class="form-group"><label>Dein PIN*</label>
-    <input id="signupPin" inputmode="numeric" pattern="[0-9]{4,20}" maxlength="20" type="password" autocomplete="off" placeholder="4–20 Ziffern">
+    <input id="signupPin" maxlength="20" type="password" autocomplete="off" placeholder="Bisheriger oder neuer PIN">
     <p class="signup-status-help">Du kannst dich nur mit einem bestehenden Raidkader-Profil anmelden.</p></div>
     <p id="raidSignupNoProfileHint" class="signup-roster-hint"><strong>Noch kein Raidkader-Profil?</strong> Erstelle zuerst dein Profil.</p>
     <div class="modal-actions"><button class="btn btn-secondary" onclick="closeModal()">Abbrechen</button>
@@ -5563,7 +5564,7 @@ function openRaidkaderForm(playerName="", mode="create"){
       </div>
       ${isAdd ? "" : `<div class="form-group rk-pin-group">
         <label for="rkPin">Persönlicher PIN *</label>
-        <input id="rkPin" type="password" inputmode="numeric" maxlength="20" autocomplete="new-password" placeholder="4–20 Ziffern">
+        <input id="rkPin" type="password" minlength="6" maxlength="20" autocomplete="new-password" placeholder="6–20 Zeichen, mindestens 1 Buchstabe">
         <small><strong>Wichtig:</strong> Merke dir deinen PIN gut. Bei Problemen wende dich bitte an die Gildenleitung oder den Raidleader.</small>
       </div>`}
     </div>
@@ -5703,8 +5704,8 @@ async function saveRoster(){
   }
 
   const pin=document.getElementById("rkPin")?.value.trim()||"";
-  if(!/^\d{4,20}$/.test(pin)){
-    alert("Bitte einen 4–20-stelligen PIN festlegen.");
+  if(!newProfilePinIsValid(pin)){
+    alert("Der neue PIN muss 6–20 Zeichen lang sein und mindestens einen Buchstaben enthalten (nur Buchstaben und Zahlen).");
     return;
   }
 
@@ -5748,7 +5749,7 @@ function openRaidkaderAddFor(playerName){
     <p class="muted">Für <strong>${escapeHTML(player)}</strong> wurde bereits ein Profil angelegt. Gib den einmal festgelegten PIN ein, um einen weiteren Charakter hinzuzufügen.</p>
     <div class="form-group">
       <label>Persönlicher PIN</label>
-      <input id="rkAddPin" type="password" inputmode="numeric" maxlength="20" placeholder="4–20 Ziffern">
+      <input id="rkAddPin" type="password" maxlength="20" placeholder="Bisheriger oder neuer PIN">
     </div>
     <div class="modal-actions">
       <button class="btn btn-secondary" onclick="closeModal()">Abbrechen</button>
@@ -5758,8 +5759,8 @@ function openRaidkaderAddFor(playerName){
 
 async function verifyPinForAdd(player){
   const pin=document.getElementById("rkAddPin")?.value.trim()||"";
-  if(!/^\d{4,20}$/.test(pin)){
-    alert("Bitte deinen 4–6-stelligen PIN eingeben.");
+  if(!pinIsValid(pin)){
+    alert("Bitte einen gültigen bisherigen oder neuen PIN eingeben.");
     return;
   }
 
@@ -5785,7 +5786,7 @@ function openRaidkaderManageFor(playerName){
   openModal(`<h2>🔑 Meine Einträge verwalten</h2>
     <p class="muted">Bestätige deinen persönlichen PIN für <strong>${escapeHTML(player)}</strong>. Danach kannst du deine Charaktere bearbeiten, löschen oder weitere hinzufügen.</p>
     <div class="form-group"><label>Spielername</label><input id="rkManagePlayer" value="${escapeHTML(player)}" readonly></div>
-    <div class="form-group"><label>PIN</label><input id="rkManagePin" type="password" inputmode="numeric" maxlength="20" placeholder="4–20 Ziffern"></div>
+    <div class="form-group"><label>PIN</label><input id="rkManagePin" type="password" maxlength="20" placeholder="Bisheriger oder neuer PIN"></div>
     <div class="modal-actions">
       <button class="btn btn-secondary" onclick="closeModal()">Abbrechen</button>
       <button class="btn btn-primary" onclick="verifyRaidkaderManage()">🔓 Einträge anzeigen</button>
@@ -5796,7 +5797,7 @@ async function openRaidkaderManage(){
   openModal(`<h2>🔑 Meine Raidkader-Einträge</h2>
     <p class="muted">Gib deinen Spielernamen und deinen persönlichen PIN ein. Danach kannst du alle deine Charaktere bearbeiten, löschen oder einen weiteren hinzufügen.</p>
     <div class="form-group"><label>Spielername</label><input id="rkManagePlayer" placeholder="z. B. Toni"></div>
-    <div class="form-group"><label>PIN</label><input id="rkManagePin" type="password" inputmode="numeric" maxlength="20" placeholder="4–20 Ziffern"></div>
+    <div class="form-group"><label>PIN</label><input id="rkManagePin" type="password" maxlength="20" placeholder="Bisheriger oder neuer PIN"></div>
     <div class="modal-actions">
       <button class="btn btn-secondary" onclick="closeModal()">Abbrechen</button>
       <button class="btn btn-primary" onclick="verifyRaidkaderManage()">🔓 Einträge anzeigen</button>
@@ -5846,7 +5847,7 @@ async function openLoggedInRaidkaderManage(){
 async function verifyRaidkaderManage(){
   const player=document.getElementById("rkManagePlayer").value.trim();
   const pin=document.getElementById("rkManagePin").value.trim();
-  if(!player||!/^\d{4,20}$/.test(pin)){alert("Bitte Spielername und 4–6-stelligen PIN eingeben.");return;}
+  if(!player||!pinIsValid(pin)){alert("Bitte Spielernamen und einen gültigen bisherigen oder neuen PIN eingeben.");return;}
 
   const {data:authData,error:authError}=await supabaseClient.rpc("get_raidkader_signup_context",{p_pin:pin});
   if(authError){alert("Verwaltung konnte nicht geöffnet werden: "+authError.message);return;}
