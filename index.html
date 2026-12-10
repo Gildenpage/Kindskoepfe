@@ -4086,7 +4086,7 @@ main > .raid-list-promo.raid-list-promo-wide{
 <div class="nav-admin">
 <button id="navLoginButton" class="nav-manage" onclick="handleNavLoginClick()">🔑 Login</button>
 <button id="navRegisterButton" class="nav-manage" onclick="openRaidkaderForm()">➕ Registrieren</button>
-<button id="navAddCharButton" class="nav-manage" onclick="openLoggedInRaidkaderManage()" style="display:none">👤 Charakter hinzufügen / bearbeiten</button>
+
 <button class="nav-manage" onclick="openAdminLogin()">🔐 Admin</button>
 </div>
 </div>
@@ -5484,8 +5484,7 @@ function renderLoggedInRaidProfile(){
           <div class="home-logged-profile-meta">${mine.length} Charakter${mine.length===1?"":"e"} im Raidkader</div>
         </div>
         <div class="home-logged-profile-actions">
-          <button class="btn btn-primary" type="button" onclick="openRaidkaderForm(${JSON.stringify(player)},'add')">➕ Charakter hinzufügen</button>
-          <button class="btn btn-secondary" type="button" onclick="openLoggedInRaidkaderManage()">✏️ Charakter bearbeiten</button>
+          <button class="btn btn-primary" type="button" onclick="openLoggedInRaidkaderManage()">➕ Charakter bearbeiten / hinzufügen</button>
         </div>
       </div>
       <div class="home-logged-char-list">${chars||'<div class="home-logged-profile-empty">Noch keine Charaktere im Raidkader.</div>'}</div>
