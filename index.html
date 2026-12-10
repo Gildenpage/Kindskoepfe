@@ -4025,6 +4025,39 @@ main > .raid-list-promo.raid-list-promo-wide{
 }
 </style>
 
+
+<style id="home-logged-profile-style">
+/* Profilblock exakt auf die Außenbreite des Raid-/Eventplaners ausrichten */
+.home-logged-profile{width:min(1400px,calc(100% - 30px));margin:0 auto 24px}
+@media(max-width:700px){
+ .home-logged-profile{width:calc(100% - 16px)}
+}
+.home-logged-profile-card{
+  border:1px solid rgba(216,173,75,.48);border-radius:13px;
+  padding:20px;background:linear-gradient(145deg,rgba(22,34,47,.98),rgba(8,15,23,.98));
+  box-shadow:0 12px 34px rgba(0,0,0,.28)
+}
+.home-logged-profile-head{display:flex;justify-content:space-between;align-items:center;gap:18px;margin-bottom:18px}
+.home-logged-profile-kicker{font-size:11px;font-weight:800;letter-spacing:1.6px;color:#f0d98a;margin-bottom:6px}
+.home-logged-profile-head h2{margin:0;color:#f3f0e9;font:800 26px/1.2 Georgia,serif}
+.home-logged-profile-meta{margin-top:6px;color:#9daab5;font-size:13px}
+.home-logged-profile-actions{display:flex;gap:9px;flex-wrap:wrap;justify-content:flex-end}
+.home-logged-profile-actions .btn{min-height:44px;white-space:nowrap}
+.home-logged-char-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.home-logged-char-row{min-width:0;padding:12px;border:1px solid rgba(125,157,184,.19);border-radius:9px;background:rgba(3,9,15,.55)}
+.home-logged-char-row strong{display:block;color:#edf1f4;font-size:14px;margin-bottom:5px}
+.home-logged-char-row span{display:block;color:#aab6c0;font-size:12px;line-height:1.45}
+.home-logged-profile-empty{color:#9daab5;font-size:13px;padding:12px;border:1px dashed rgba(125,157,184,.25);border-radius:9px}
+@media(max-width:700px){
+ .home-logged-profile-card{padding:15px}
+ .home-logged-profile-head{align-items:flex-start;flex-direction:column}
+ .home-logged-profile-actions{width:100%;justify-content:stretch}
+ .home-logged-profile-actions .btn{flex:1}
+ .home-logged-char-list{grid-template-columns:1fr}
+ .home-logged-profile-head h2{font-size:23px}
+}
+</style>
+
 </head>
 <body>
 <header class="hero">
@@ -4059,6 +4092,7 @@ main > .raid-list-promo.raid-list-promo-wide{
 </div>
 </nav>
 <main>
+<section id="loggedInRaidProfilePanel" class="home-logged-profile" style="display:none" aria-live="polite"></section>
 <section id="plannerWindow" class="planner-window">
   <div class="planner-switcher" role="tablist" aria-label="Planer auswählen">
     <button id="plannerTabRaids" class="planner-tab active" role="tab" aria-selected="true" onclick="switchPlanner('raids')">⚔️ Raidplaner</button>
@@ -4914,12 +4948,14 @@ function saveRaidProfileSession(data){
   };
   sessionStorage.setItem("kindskopfeRaidProfileSession",JSON.stringify(raidProfileSession));
   updateRaidProfileLoginUI();
+  renderLoggedInRaidProfile();
 }
 
 function clearRaidProfileSession(){
   raidProfileSession={player:"",pin:"",characters:[]};
   sessionStorage.removeItem("kindskopfeRaidProfileSession");
   updateRaidProfileLoginUI();
+  renderLoggedInRaidProfile();
 }
 
 function updateRaidProfileLoginUI(){
@@ -5420,6 +5456,42 @@ function resetRaidkaderForm(){
   if(offrole)offrole.innerHTML='<option value="">Wird automatisch gesetzt</option>';
 }
 
+function renderLoggedInRaidProfile(){
+  const panel=document.getElementById("loggedInRaidProfilePanel");
+  if(!panel)return;
+  const logged=getLoggedInRaidProfile();
+  if(!logged){
+    panel.style.display="none";
+    panel.innerHTML="";
+    return;
+  }
+  const player=String(logged.player||"").trim();
+  const mine=raidKaderRows.filter(row=>
+    String(row.player_name||"").trim().toLowerCase()===player.toLowerCase()
+  );
+  panel.style.display="block";
+  const chars=mine.map(row=>`
+    <div class="home-logged-char-row">
+      <strong>${escapeHTML(row.character_name)}</strong>
+      <span>${escapeHTML(row.class_name)} · ${escapeHTML(row.spec)} · ${escapeHTML(row.role)} · GS ${escapeHTML(String(row.item_level??"—"))}</span>
+    </div>`).join("");
+  panel.innerHTML=`
+    <div class="home-logged-profile-card">
+      <div class="home-logged-profile-head">
+        <div>
+          <div class="home-logged-profile-kicker">DEIN PROFIL</div>
+          <h2>👤 ${escapeHTML(player)}</h2>
+          <div class="home-logged-profile-meta">${mine.length} Charakter${mine.length===1?"":"e"} im Raidkader</div>
+        </div>
+        <div class="home-logged-profile-actions">
+          <button class="btn btn-primary" type="button" onclick="openRaidkaderForm(${JSON.stringify(player)},'add')">➕ Charakter hinzufügen</button>
+          <button class="btn btn-secondary" type="button" onclick="openLoggedInRaidkaderManage()">✏️ Charakter bearbeiten</button>
+        </div>
+      </div>
+      <div class="home-logged-char-list">${chars||'<div class="home-logged-profile-empty">Noch keine Charaktere im Raidkader.</div>'}</div>
+    </div>`;
+}
+
 async function loadRaidkader(){
   if(!supabaseClient)return;
   const {data,error}=await supabaseClient
@@ -5435,6 +5507,7 @@ async function loadRaidkader(){
   }
   raidKaderRows=data||[];
   renderRoster();
+  renderLoggedInRaidProfile();
   // Die Teilnehmerkarten werden nach dem Laden des Raidkaders erneut gerendert,
   // damit die hinterlegte GS auch dann erscheint, wenn get_public_signups sie nicht mitliefert.
   renderRaids();
