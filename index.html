@@ -4058,6 +4058,16 @@ main > .raid-list-promo.raid-list-promo-wide{
 }
 </style>
 
+<style id="signup-instruction-notice-style">
+.signup-instruction-notice{width:min(1400px,calc(100% - 30px));margin:-8px auto 24px;padding:15px 19px;border:1px solid rgba(216,173,75,.48);border-radius:11px;background:linear-gradient(110deg,rgba(43,36,19,.78),rgba(14,24,33,.96));box-shadow:0 8px 24px rgba(0,0,0,.2);color:#e8edf1}
+.signup-instruction-notice .notice-title{display:flex;align-items:center;gap:9px;color:#f0d98a;font-weight:800;font-size:15px;margin-bottom:5px}
+.signup-instruction-notice p{margin:0;color:#c2ccd4;font-size:13px;line-height:1.55}
+.signup-instruction-notice .notice-roles{display:inline-flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.signup-instruction-notice .notice-role{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:7px;background:rgba(3,9,15,.55);border:1px solid rgba(125,157,184,.24);font-size:12px;font-weight:700}
+.signup-instruction-notice .notice-role.tank{color:#9fc7ff}.signup-instruction-notice .notice-role.heal{color:#7ee5a3}.signup-instruction-notice .notice-role.dd{color:#f08b8b}
+@media(max-width:700px){.signup-instruction-notice{width:calc(100% - 16px);padding:13px 14px;margin:-8px auto 18px}}
+</style>
+
 </head>
 <body>
 <header class="hero">
@@ -4093,6 +4103,7 @@ main > .raid-list-promo.raid-list-promo-wide{
 </nav>
 <main>
 <section id="loggedInRaidProfilePanel" class="home-logged-profile" style="display:none" aria-live="polite"></section>
+<section id="signupInstructionNotice" class="signup-instruction-notice" style="display:none" aria-live="polite"></section>
 <section id="plannerWindow" class="planner-window">
   <div class="planner-switcher" role="tablist" aria-label="Planer auswählen">
     <button id="plannerTabRaids" class="planner-tab active" role="tab" aria-selected="true" onclick="switchPlanner('raids')">⚔️ Raidplaner</button>
@@ -4949,6 +4960,7 @@ function saveRaidProfileSession(data){
   sessionStorage.setItem("kindskopfeRaidProfileSession",JSON.stringify(raidProfileSession));
   updateRaidProfileLoginUI();
   renderLoggedInRaidProfile();
+  renderSignupInstructionNotice();
 }
 
 function clearRaidProfileSession(){
@@ -4956,6 +4968,7 @@ function clearRaidProfileSession(){
   sessionStorage.removeItem("kindskopfeRaidProfileSession");
   updateRaidProfileLoginUI();
   renderLoggedInRaidProfile();
+  renderSignupInstructionNotice();
 }
 
 function updateRaidProfileLoginUI(){
@@ -5454,6 +5467,28 @@ function resetRaidkaderForm(){
   if(role)role.innerHTML='<option value="">Wird automatisch gesetzt</option>';
   if(offspec)offspec.innerHTML='<option value="">Keine Offspec</option>';
   if(offrole)offrole.innerHTML='<option value="">Wird automatisch gesetzt</option>';
+}
+
+
+function renderSignupInstructionNotice(){
+  const notice=document.getElementById("signupInstructionNotice");
+  if(!notice)return;
+  // Der Anmeldehinweis ist ausschließlich für eingeloggte Raidprofile sichtbar.
+  if(!getLoggedInRaidProfile()){
+    notice.style.display="none";
+    notice.innerHTML="";
+    return;
+  }
+  const hasRaidsOrEvents=raids.length>0||events.length>0;
+  if(!hasRaidsOrEvents){notice.style.display="none";notice.innerHTML="";return;}
+  const hasRoleBasedSignup=raids.length>0||events.some(event=>!isOffgameEvent(event));
+  notice.style.display="block";
+  notice.innerHTML=`
+    <div class="notice-title"><span aria-hidden="true">📢</span> Anmeldung für Raids und Events</div>
+    <p>${hasRoleBasedSignup
+      ? 'Es wurde ein Raid erstellt? Scrolle weiter nach unten zum Raidplaner und klicke dort auf einen freien Platz bei <strong>Tank</strong>, <strong>Heiler</strong> oder <strong>DD</strong>, um dich anzumelden.'
+      : 'Es wurde ein Event erstellt? Scrolle weiter nach unten zum Eventplaner und klicke auf einen freien Anmeldeplatz, um dich anzumelden.'}</p>
+  `;
 }
 
 function renderLoggedInRaidProfile(){
@@ -6081,6 +6116,7 @@ async function adminDeleteRaidkader(id){
 function renderAll(){
   renderRaids();
   renderEvents();
+  renderSignupInstructionNotice();
   updateAdminStatus();
   // Der Raidplaner hat Vorrang, sobald mindestens ein Raid vorhanden ist.
   // Gibt es keinen Raid, wird automatisch der Eventplaner zuerst angezeigt.
