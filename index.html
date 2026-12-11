@@ -5303,6 +5303,32 @@ async function saveRaidkaderSignup(){
     alert("Bitte einen Charakter auswählen.");
     return;
   }
+
+  // Pro Spielerprofil ist je Raid nur eine Anmeldung erlaubt – unabhängig davon,
+  // welcher der zum Profil gehörenden Charaktere ausgewählt wurde.
+  // Die PIN-basierte Abfrage erkennt auch Anmeldungen mit einem Zweitcharakter.
+  if(type==="raid"){
+    const {data:managedData,error:managedError}=await supabaseClient.rpc(
+      "manage_signup_by_pin",
+      {p_pin:pin}
+    );
+    if(managedError){
+      dbError(managedError);
+      return;
+    }
+    const existingSignup=(Array.isArray(managedData?.signups)?managedData.signups:[])
+      .find(x=>String(x.item_type)==="raid" && Number(x.item_id)===Number(id));
+
+    if(existingSignup){
+      alert(
+        "Du bist für diesen Raid bereits mit „"+(existingSignup.character||"einem Charakter")+"“ angemeldet.\n\n"+
+        "Eine zweite Anmeldung mit einem weiteren Charakter deines Spielerprofils ist nicht möglich. "+
+        "Wenn du deinen Charakter oder Status ändern möchtest, nutze bitte „Meine Anmeldung verwalten“."
+      );
+      return;
+    }
+  }
+
   if(raidSignupContext.requestedRole && String(c.role||"")!==raidSignupContext.requestedRole){
     alert("Du hast einen freien "+raidSignupContext.requestedRole+"-Platz angeklickt. Bitte wähle einen Charakter mit genau dieser Rolle oder melde dich über den normalen Anmeldebutton an.");
     return;
