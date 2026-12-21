@@ -4702,12 +4702,28 @@ function renderRaids(){
    const ph=confirmed.map(cardPlayer).join("")+
      renderFreeRoleSlots(free,openTanks,openHeals,Math.max(0,Number(r.dd_limit||0)-dds),"raid",r.id);
 
+   const statusCard=(p)=>{
+     const role=String(p?.role||"Keine Rolle");
+     const offspec=getPlayerOffspec(p);
+     return `<div class="status-compact-card">
+       <div class="status-compact-main">
+         <strong class="status-compact-player">${escapeHTML(p.player)}</strong>
+         <span class="status-compact-character">${escapeHTML(p.character||"")}</span>
+       </div>
+       <div class="status-compact-meta">
+         <span class="player-role-chip ${roleIconClass(role)}">${roleIcon(role)} ${escapeHTML(role)}</span>
+         <span class="status-compact-class">${escapeHTML(String(p.class_name||"Klasse unbekannt"))}${p.spec?` · ${escapeHTML(p.spec)}`:""}${offspec?` · Offspec: ${escapeHTML(offspec)}`:""}</span>
+         <strong class="status-compact-gs">GS ${escapeHTML(String(getPlayerItemLevel(p)??"–"))}</strong>
+       </div>
+       ${isAdmin?`<div class="status-compact-admin">${adminStatusControl(p)}<button class="btn btn-danger btn-small" onclick="removeRaidPlayer(${r.id},${p.id})" title="Eintrag entfernen">🗑️</button></div>`:""}
+     </div>`;
+   };
    const benchCards=bench.length
-     ? `<div class="player-grid status-player-grid">${bench.map(cardPlayer).join("")}</div>`
+     ? `<div class="status-compact-grid">${bench.map(statusCard).join("")}</div>`
      : '<span class="muted">Keine Einträge</span>';
 
    const statusList=(arr)=>arr.length
-     ? `<div class="player-grid status-player-grid">${arr.map(cardPlayer).join("")}</div>`
+     ? `<div class="status-compact-grid">${arr.map(statusCard).join("")}</div>`
      : '<span class="muted">Keine Einträge</span>';
 
    c.insertAdjacentHTML("beforeend",`<article class="raid-card">
@@ -8478,5 +8494,120 @@ body::before {
 .raid-card:not(.offgame-event) .player-grid > .player-card.free-slot-card::after{
   content:none !important;
   display:none !important;
+}
+</style>
+
+<style id="compact-status-player-cards">
+/* Ersatzbank, Unsicher und Abwesend: kompakte Übersicht statt großer Raidkarten */
+.raid-card .status-groups{gap:10px;margin-top:16px}
+.raid-card .status-group{padding:12px;min-height:0}
+.raid-card .status-group h4{margin-bottom:9px;padding-bottom:8px;font-size:13px}
+.raid-card .status-player-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(145px,1fr));
+  gap:7px;
+  align-items:start;
+}
+.raid-card .status-player-grid .player-card{
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-start;
+  gap:5px;
+  width:100%;
+  height:auto !important;
+  min-height:0 !important;
+  box-sizing:border-box;
+  padding:8px 9px !important;
+  border-radius:8px;
+  background:linear-gradient(135deg,rgba(24,30,39,.94),rgba(12,16,24,.98));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035);
+}
+.raid-card .status-player-grid .player-role-watermark{display:none !important}
+.raid-card .status-player-grid .player-card-top{min-height:0;margin:0}
+.raid-card .status-player-grid .player-card-top>strong{
+  display:block;
+  margin:0;
+  font-size:12px;
+  line-height:1.25;
+  overflow-wrap:anywhere;
+}
+.raid-card .status-player-grid .player-profile-main{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:5px;
+  min-height:0;
+}
+.raid-card .status-player-grid .player-character{
+  font-size:11px;
+  line-height:1.2;
+  font-weight:600;
+}
+.raid-card .status-player-grid .player-role-chip{
+  padding:2px 6px;
+  font-size:10px;
+  line-height:1.3;
+  border-radius:5px;
+}
+.raid-card .status-player-grid .player-detail-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:5px;
+  min-height:0;
+  margin:0;
+  padding-top:4px;
+  border-top:1px solid rgba(255,255,255,.055);
+}
+.raid-card .status-player-grid .player-class-spec-stack{min-width:0;gap:1px}
+.raid-card .status-player-grid .player-class-name,
+.raid-card .status-player-grid .player-spec-name,
+.raid-card .status-player-grid .player-offspec-name{font-size:9px;line-height:1.2}
+.raid-card .status-player-grid .player-gs-chip{font-size:10px;white-space:nowrap}
+.raid-card .status-player-grid .remove-player{top:4px;right:4px;transform:scale(.8);transform-origin:top right}
+.raid-card .status-player-grid .admin-profile-badge{font-size:8px;padding:2px 4px}
+@media(max-width:900px){
+  .raid-card .status-groups{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .raid-card .status-group.absent{grid-column:1/-1}
+}
+@media(max-width:600px){
+  .raid-card .status-groups{grid-template-columns:1fr}
+  .raid-card .status-group.absent{grid-column:auto}
+  .raid-card .status-player-grid{grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}
+}
+</style>
+
+
+
+<style id="status-groups-compact-rows-final">
+/* Eigene kompakte Einträge für Ersatzbank, Unsicher und Abwesend.
+   Keine großen Raid-Spielerkarten in diesen drei Statusbereichen. */
+.raid-card .status-groups{align-items:stretch;gap:10px}
+.raid-card .status-group{min-width:0;min-height:0;padding:11px 12px}
+.raid-card .status-compact-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));
+  gap:7px;
+  width:100%;
+  min-width:0;
+}
+.raid-card .status-compact-card{
+  display:flex;flex-direction:column;gap:6px;
+  width:100%;min-width:0;box-sizing:border-box;
+  padding:8px 10px;border:1px solid rgba(218,174,90,.16);
+  border-radius:8px;background:linear-gradient(135deg,rgba(24,30,40,.92),rgba(12,16,25,.96));
+}
+.raid-card .status-compact-main{display:flex;align-items:baseline;gap:7px;min-width:0;flex-wrap:wrap}
+.raid-card .status-compact-player{font-size:12px;line-height:1.25;color:#edf0f5;white-space:normal;overflow-wrap:anywhere}
+.raid-card .status-compact-character{font-size:11px;line-height:1.25;color:#d4b86e;font-weight:600;overflow-wrap:anywhere}
+.raid-card .status-compact-meta{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap}
+.raid-card .status-compact-meta .player-role-chip{font-size:10px;padding:2px 6px;white-space:nowrap}
+.raid-card .status-compact-class{font-size:10px;line-height:1.3;color:#8f9aaa;min-width:0;overflow-wrap:anywhere}
+.raid-card .status-compact-gs{margin-left:auto;font-size:10px;color:#e8c96c;white-space:nowrap}
+.raid-card .status-compact-admin{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding-top:5px;border-top:1px solid rgba(255,255,255,.06)}
+.raid-card .status-compact-admin .admin-status-select{max-width:180px;margin-left:0}
+.raid-card .status-compact-admin .btn{padding:3px 6px;font-size:10px}
+@media(max-width:600px){
+  .raid-card .status-compact-grid{grid-template-columns:1fr}
 }
 </style>
