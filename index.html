@@ -4663,8 +4663,7 @@ function renderSignupPlayerCard(p, removeHandler, removeLabel){
       </div>
       <span class="player-gs-chip">GS ${escapeHTML(String(getPlayerItemLevel(p)??"–"))}</span>
     </div>
-    ${isAdmin?`<div class="admin-profile-control"><span class="admin-profile-label">Status</span>${adminStatusControl(p)}</div>`:""}
-    ${isAdmin?`<button class="remove-player" title="${escapeHTML(removeLabel||"Anmeldung als Admin entfernen")}" onclick="${removeHandler}">🗑️</button>`:""}
+    ${isAdmin?`<div class="admin-profile-control"><span class="admin-profile-label">Status</span><div class="admin-control-row">${adminStatusControl(p)}<button type="button" class="remove-player admin-inline-remove" title="${escapeHTML(removeLabel||"Anmeldung als Admin entfernen")}" onclick="${removeHandler}">🗑️</button></div></div>`:""}
   </div>`;
 }
 
@@ -4715,7 +4714,7 @@ function renderRaids(){
          <span class="status-compact-class">${escapeHTML(String(p.class_name||"Klasse unbekannt"))}${p.spec?` · ${escapeHTML(p.spec)}`:""}${offspec?` · Offspec: ${escapeHTML(offspec)}`:""}</span>
          <strong class="status-compact-gs">GS ${escapeHTML(String(getPlayerItemLevel(p)??"–"))}</strong>
        </div>
-       ${isAdmin?`<div class="status-compact-admin">${adminStatusControl(p)}<button class="btn btn-danger btn-small" onclick="removeRaidPlayer(${r.id},${p.id})" title="Eintrag entfernen">🗑️</button></div>`:""}
+       ${isAdmin?`<div class="status-compact-admin"><div class="admin-control-row">${adminStatusControl(p)}<button type="button" class="remove-player admin-inline-remove" onclick="removeRaidPlayer(${r.id},${p.id})" title="Anmeldung als Admin entfernen">🗑️</button></div></div>`:""}
      </div>`;
    };
    const benchCards=bench.length
@@ -6516,6 +6515,60 @@ body > nav .nav-admin button:hover {
   .raid-card:not(.offgame-event) .player-card.admin-managed{height:224px;min-height:224px}
 }
 </style>
+
+<style id="statusgruppen-admin-papierkorb-wie-raidkarten">
+/* Dieselbe Bedienzeile und derselbe Papierkorb wie bei bestätigten Raid-Anmeldungen */
+.raid-card .status-compact-admin{
+  display:block !important;
+  width:100% !important;
+  margin-top:10px !important;
+}
+.raid-card .status-compact-admin .admin-control-row{
+  display:flex !important;
+  align-items:center !important;
+  gap:6px !important;
+  width:100% !important;
+  min-width:0 !important;
+}
+.raid-card .status-compact-admin .admin-status-select{
+  flex:1 1 auto !important;
+  width:0 !important;
+  min-width:0 !important;
+  max-width:none !important;
+  height:32px !important;
+  min-height:32px !important;
+  margin:0 !important;
+  box-sizing:border-box !important;
+}
+.raid-card .status-compact-admin .admin-inline-remove{
+  position:static !important;
+  inset:auto !important;
+  flex:0 0 32px !important;
+  width:32px !important;
+  min-width:32px !important;
+  height:32px !important;
+  min-height:32px !important;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  margin:0 !important;
+  padding:0 !important;
+  box-sizing:border-box !important;
+  border:1px solid rgba(220,95,95,.32) !important;
+  border-radius:7px !important;
+  background:rgba(145,43,43,.13) !important;
+  color:#e58b83 !important;
+  font-size:16px !important;
+  line-height:1 !important;
+  transform:none !important;
+}
+.raid-card .status-compact-admin .admin-inline-remove:hover{
+  background:rgba(180,55,55,.25) !important;
+  border-color:rgba(255,110,100,.65) !important;
+  color:#ffaaa3 !important;
+}
+</style>
+
 </body>
 </html>
 <style>
@@ -8719,5 +8772,112 @@ body::before {
     min-height:196px !important;
     max-height:196px !important;
   }
+}
+</style>
+
+
+<style id="admin-status-and-remove-final-layout-v2">
+/* Admin-Bedienung: Status und Entfernen sitzen in einer gemeinsamen, exakt ausgerichteten Zeile. */
+.raid-card:not(.offgame-event) .player-grid > .player-card.admin-managed{
+  box-sizing:border-box !important;
+  height:196px !important; min-height:196px !important; max-height:196px !important;
+  padding:11px 12px 10px !important;
+  display:flex !important; flex-direction:column !important;
+  overflow:hidden !important;
+}
+.raid-card:not(.offgame-event) .player-grid > .player-card.admin-managed .admin-profile-control{
+  position:relative !important; z-index:2 !important;
+  display:flex !important; flex-direction:column !important;
+  align-items:stretch !important; gap:4px !important;
+  width:100% !important; min-width:0 !important;
+  box-sizing:border-box !important;
+  margin:auto 0 0 !important; padding:7px 8px 8px !important;
+  border:1px solid rgba(218,174,90,.16) !important;
+  border-radius:8px !important;
+  background:linear-gradient(145deg,#111923 0%,#0b1119 100%) !important;
+}
+.raid-card:not(.offgame-event) .player-grid > .player-card.admin-managed .admin-profile-label{
+  display:block !important; margin:0 !important;
+  color:#b9c1cc !important; font-size:10px !important;
+  font-weight:700 !important; line-height:1.15 !important;
+}
+.raid-card:not(.offgame-event) .player-grid > .player-card.admin-managed .admin-control-row{
+  display:flex !important; align-items:center !important;
+  gap:6px !important; width:100% !important; min-width:0 !important;
+}
+.raid-card:not(.offgame-event) .player-grid > .player-card.admin-managed .admin-status-select{
+  display:block !important; flex:1 1 auto !important;
+  width:0 !important; min-width:0 !important; max-width:none !important;
+  height:32px !important; min-height:32px !important;
+  box-sizing:border-box !important; margin:0 !important;
+  padding:4px 27px 4px 8px !important;
+  border:1px solid rgba(218,174,90,.24) !important;
+  border-radius:7px !important;
+  background-color:#101821 !important;
+  color:#e8edf4 !important; font-size:11px !important; line-height:1.2 !important;
+  color-scheme:dark !important;
+}
+.raid-card:not(.offgame-event) .player-grid > .player-card.admin-managed .admin-status-select option{
+  background:#101821 !important; color:#e8edf4 !important;
+}
+.raid-card:not(.offgame-event) .player-grid > .player-card.admin-managed .admin-inline-remove{
+  position:static !important; inset:auto !important;
+  flex:0 0 32px !important; width:32px !important; min-width:32px !important;
+  height:32px !important; min-height:32px !important;
+  display:flex !important; align-items:center !important; justify-content:center !important;
+  box-sizing:border-box !important; margin:0 !important; padding:0 !important;
+  border:1px solid rgba(220,95,95,.32) !important;
+  border-radius:7px !important; background:#211719 !important;
+  color:#e58b83 !important; font-size:15px !important; line-height:1 !important;
+  transform:none !important; cursor:pointer !important;
+}
+.raid-card:not(.offgame-event) .player-grid > .player-card.admin-managed .admin-inline-remove:hover{
+  background:#392021 !important; border-color:rgba(255,110,100,.65) !important; color:#ffaaa3 !important;
+}
+/* Statusgruppen behalten kompakte Karten; die Admin-Bedienzeile passt sich ihrer Breite an. */
+.raid-card:not(.offgame-event) .status-player-grid > .player-card.admin-managed{
+  height:auto !important; min-height:0 !important; max-height:none !important;
+  overflow:visible !important; padding:9px !important;
+}
+.raid-card:not(.offgame-event) .status-player-grid > .player-card.admin-managed .admin-profile-control{
+  margin:4px 0 0 !important; padding:6px 7px !important;
+}
+.raid-card:not(.offgame-event) .status-player-grid > .player-card.admin-managed .admin-status-select{
+  font-size:10px !important; height:30px !important; min-height:30px !important;
+}
+.raid-card:not(.offgame-event) .status-player-grid > .player-card.admin-managed .admin-inline-remove{
+  flex-basis:30px !important; width:30px !important; min-width:30px !important;
+  height:30px !important; min-height:30px !important; font-size:14px !important;
+}
+@media(max-width:600px){
+  .raid-card:not(.offgame-event) .player-grid > .player-card.admin-managed{height:196px !important;min-height:196px !important;}
+  .raid-card:not(.offgame-event) .status-player-grid > .player-card.admin-managed{height:auto !important;min-height:0 !important;}
+}
+</style>
+
+
+<style id="admin-status-dropdown-dark-theme-final">
+/* Admin-Statusauswahl: dunkles Menü passend zu den Teilnehmerkarten, weiße Schrift. */
+select.admin-status-select,
+.raid-card .admin-status-select {
+  color-scheme: dark !important;
+  color: #ffffff !important;
+  background-color: #101821 !important;
+  border-color: rgba(218,174,90,.30) !important;
+}
+select.admin-status-select option,
+.raid-card .admin-status-select option,
+select.admin-status-select optgroup {
+  color: #ffffff !important;
+  background-color: #101821 !important;
+}
+select.admin-status-select option:checked,
+.raid-card .admin-status-select option:checked {
+  color: #ffffff !important;
+  background-color: #263342 !important;
+}
+select.admin-status-select:focus {
+  outline: 1px solid rgba(218,174,90,.55) !important;
+  outline-offset: 1px !important;
 }
 </style>
