@@ -4587,6 +4587,16 @@ function formatAdminTimestamp(value){
     hour:"2-digit",minute:"2-digit"
   }).format(date);
 }
+function getCharacterEditAgeClass(value){
+  if(!value)return "edit-age-unknown";
+  const editedAt=new Date(value).getTime();
+  if(!Number.isFinite(editedAt))return "edit-age-unknown";
+  const ageDays=Math.max(0,(Date.now()-editedAt)/86400000);
+  if(ageDays>=14)return "edit-age-red";
+  if(ageDays>=10)return "edit-age-yellow";
+  if(ageDays<5)return "edit-age-green";
+  return "edit-age-neutral";
+}
 
 function getPlayerItemLevel(p){
   // Bevorzugt den Wert aus get_public_signups; zusätzlich Fallback auf den geladenen Raidkader.
@@ -4690,7 +4700,7 @@ function renderSignupPlayerCard(p, removeHandler, removeLabel){
       const characterUpdated=rosterRow?.updated_at||rosterRow?.created_at||null;
       const signupCreated=getSignupTimestamp(p);
       return `<div class="admin-player-timestamps">
-        <div><span>Charakter zuletzt bearbeitet:</span><strong>${escapeHTML(formatAdminTimestamp(characterUpdated))}</strong></div>
+        <div><span class="character-edit-label ${getCharacterEditAgeClass(characterUpdated)}">Charakter zuletzt bearbeitet:</span><strong>${escapeHTML(formatAdminTimestamp(characterUpdated))}</strong></div>
         <div><span>Für diesen Raid angemeldet:</span><strong>${escapeHTML(formatAdminTimestamp(signupCreated))}</strong></div>
       </div>`;
     })():""}
@@ -6835,7 +6845,56 @@ body > nav .nav-admin button:hover {
 }
 </style>
 
-</body>
+
+<style id="admin-only-free-slot-row-height-fix">
+/* NUR im Admin-Modus: Freie Anmeldeplätze übernehmen die tatsächliche Höhe
+   der belegten Admin-Charakterkarten in derselben Grid-Zeile.
+   Außerhalb des Admin-Modus bleiben alle bisherigen Slot-Größen unverändert. */
+.raid-card:not(.offgame-event) .player-grid:has(> .player-card.admin-managed){
+  align-items:stretch !important;
+  grid-auto-rows:auto !important;
+}
+.raid-card:not(.offgame-event) .player-grid:has(> .player-card.admin-managed) > .player-card.free-slot-card{
+  align-self:stretch !important;
+  display:flex !important;
+  flex-direction:column !important;
+  box-sizing:border-box !important;
+  height:auto !important;
+  min-height:100% !important;
+  max-height:none !important;
+}
+.raid-card:not(.offgame-event) .player-grid:has(> .player-card.admin-managed) > .player-card.free-slot-card > .empty-slot{
+  flex:1 1 auto !important;
+  width:100% !important;
+  height:auto !important;
+  min-height:0 !important;
+  max-height:none !important;
+  box-sizing:border-box !important;
+}
+</style>
+
+
+<style id="admin-character-edit-age-colors">
+/* Aktualitätsampel nur für den Admin-Hinweistext */
+.raid-card .admin-player-timestamps .character-edit-label{
+  font-weight:700 !important;
+  transition:color .2s ease;
+}
+.raid-card .admin-player-timestamps .character-edit-label.edit-age-green{
+  color:#55d69a !important;
+}
+.raid-card .admin-player-timestamps .character-edit-label.edit-age-yellow{
+  color:#f0c44f !important;
+}
+.raid-card .admin-player-timestamps .character-edit-label.edit-age-red{
+  color:#ff626c !important;
+}
+.raid-card .admin-player-timestamps .character-edit-label.edit-age-neutral,
+.raid-card .admin-player-timestamps .character-edit-label.edit-age-unknown{
+  color:#aeb9c8 !important;
+}
+</style>
+\n</body>
 </html>
 <style>
 /* Eingeloggt: beide Buttons auf die gleiche Höhe wie "Raidprofil erstellen" */
