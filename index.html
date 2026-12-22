@@ -4564,6 +4564,30 @@ function getPlayerOffspec(p){
   return "";
 }
 
+function getPlayerRaidkaderRow(p){
+  if(!Array.isArray(raidKaderRows)) return null;
+  if(p?.raidkader_id){
+    const byId=raidKaderRows.find(r=>Number(r.id)===Number(p.raidkader_id));
+    if(byId)return byId;
+  }
+  return raidKaderRows.find(r=>
+    String(r.character_name||"").trim().toLowerCase()===String(p?.character||"").trim().toLowerCase() &&
+    String(r.player_name||"").trim().toLowerCase()===String(p?.player||"").trim().toLowerCase()
+  )||null;
+}
+function getSignupTimestamp(p){
+  return p?.created_at || p?.signed_up_at || p?.registered_at || p?.signup_at || p?.inserted_at || null;
+}
+function formatAdminTimestamp(value){
+  if(!value)return "Nicht verfügbar";
+  const date=new Date(value);
+  if(Number.isNaN(date.getTime()))return "Nicht verfügbar";
+  return new Intl.DateTimeFormat("de-DE",{
+    day:"2-digit",month:"2-digit",year:"numeric",
+    hour:"2-digit",minute:"2-digit"
+  }).format(date);
+}
+
 function getPlayerItemLevel(p){
   // Bevorzugt den Wert aus get_public_signups; zusätzlich Fallback auf den geladenen Raidkader.
   const direct = p?.item_level ?? p?.itemLevel ?? p?.gs;
@@ -4646,10 +4670,8 @@ function renderSignupPlayerCard(p, removeHandler, removeLabel){
   const currentStatus=p.status||"confirmed";
   const className=String(p.class_name||"Klasse unbekannt");
   return `<div class="player-card role-${roleIconClass(role)}${isAdmin?" admin-managed":""}">
-    <span class="player-role-watermark" aria-hidden="true">${roleIcon(role)}</span>
     <div class="player-card-top">
       <strong>${escapeHTML(p.player)}</strong>
-      ${isAdmin?`<span class="admin-profile-badge">ADMIN</span>`:""}
     </div>
     <div class="player-profile-main">
       <strong class="player-character">${escapeHTML(p.character)}</strong>
@@ -4659,10 +4681,19 @@ function renderSignupPlayerCard(p, removeHandler, removeLabel){
       <div class="player-class-spec-stack">
         <span class="player-class-name">${escapeHTML(className)}</span>
         ${p.spec?`<span class="player-spec-name">${escapeHTML(p.spec)}</span>`:""}
-        ${offspec?`<span class="player-offspec-name">Offspec: ${escapeHTML(offspec)}</span>`:""}
+        <span class="player-offspec-name${offspec?"":" player-offspec-empty"}">${offspec?`Offspec: ${escapeHTML(offspec)}`:"&nbsp;"}</span>
       </div>
       <span class="player-gs-chip">GS ${escapeHTML(String(getPlayerItemLevel(p)??"–"))}</span>
     </div>
+    ${isAdmin?(()=>{
+      const rosterRow=getPlayerRaidkaderRow(p);
+      const characterUpdated=rosterRow?.updated_at||rosterRow?.created_at||null;
+      const signupCreated=getSignupTimestamp(p);
+      return `<div class="admin-player-timestamps">
+        <div><span>Charakter zuletzt bearbeitet:</span><strong>${escapeHTML(formatAdminTimestamp(characterUpdated))}</strong></div>
+        <div><span>Für diesen Raid angemeldet:</span><strong>${escapeHTML(formatAdminTimestamp(signupCreated))}</strong></div>
+      </div>`;
+    })():""}
     ${isAdmin?`<div class="admin-profile-control"><span class="admin-profile-label">Status</span><div class="admin-control-row">${adminStatusControl(p)}<button type="button" class="remove-player admin-inline-remove" title="${escapeHTML(removeLabel||"Anmeldung als Admin entfernen")}" onclick="${removeHandler}">🗑️</button></div></div>`:""}
   </div>`;
 }
@@ -5605,6 +5636,16 @@ function classClass(name){
   return map[name]||"";
 }
 
+function formatRaidkaderUpdatedAt(value){
+  if(!value)return "Nicht bekannt";
+  const date=new Date(value);
+  if(Number.isNaN(date.getTime()))return "Nicht bekannt";
+  return new Intl.DateTimeFormat("de-DE",{
+    day:"2-digit",month:"2-digit",year:"numeric",
+    hour:"2-digit",minute:"2-digit"
+  }).format(date);
+}
+
 function renderRoster(){
   const container=document.getElementById("rosterContainer");
   if(!container)return;
@@ -5625,9 +5666,13 @@ function renderRoster(){
       <tr>
         <td class="rk-char-name">${escapeHTML(row.character_name)}</td>
         <td class="rk-class-name ${classClass(row.class_name)}">${escapeHTML(row.class_name)}</td>
-        <td class="rk-spec-name">${escapeHTML(row.spec)}</td>
+        <td class="rk-spec-name">
+          <span class="rk-primary-spec">${escapeHTML(row.spec||"–")}</span>
+          ${row.Offspec?`<span class="rk-offspec-name">Offspec: ${escapeHTML(row.Offspec)}</span>`:""}
+        </td>
         <td><span class="rk-role-badge ${roleClass(row.role)}">${escapeHTML(row.role)}</span></td>
-        <td class="rk-ilvl">${escapeHTML(String(row.item_level))}</td>
+        <td class="rk-ilvl">${escapeHTML(String(row.item_level??"–"))}</td>
+        ${isAdmin?`<td class="rk-updated-cell"><span class="rk-updated-label">Zuletzt bearbeitet</span><strong>${escapeHTML(formatRaidkaderUpdatedAt(row.updated_at||row.created_at))}</strong></td>`:""}
         <td class="rk-actions-cell">
           ${isAdmin
             ? `<button class="btn btn-secondary btn-small" onclick="adminEditRaidkader(${row.id})">✏️</button>
@@ -5649,7 +5694,7 @@ function renderRoster(){
       </div>
       <div class="rk-table-wrap">
         <table class="rk-table">
-          <thead><tr><th>Charakter</th><th>Klasse</th><th>Spec</th><th>Rolle</th><th>GS</th><th>Verwaltung</th></tr></thead>
+          <thead><tr><th>Charakter</th><th>Klasse</th><th>Spec / Offspec</th><th>Rolle</th><th>GS</th>${isAdmin?`<th>Letzte Änderung</th>`:""}<th>Verwaltung</th></tr></thead>
           <tbody>${rows}</tbody>
         </table>
       </div>
@@ -6566,6 +6611,227 @@ body > nav .nav-admin button:hover {
   background:rgba(180,55,55,.25) !important;
   border-color:rgba(255,110,100,.65) !important;
   color:#ffaaa3 !important;
+}
+</style>
+
+
+<style id="admin-player-card-cleanup">
+/* Admin-Karten: Wasserzeichen-Emojis entfernen, damit keine Daten überdeckt werden. */
+.raid-card .player-card:not(.free-slot-card) .player-role-watermark{
+  display:none !important;
+}
+/* Offspec als normale, ungerahmte und nicht-gelbe Textzeile. */
+.raid-card .player-offspec-name{
+  display:block !important;
+  margin-top:3px !important;
+  padding:0 !important;
+  border:0 !important;
+  border-radius:0 !important;
+  background:transparent !important;
+  color:#aeb9c8 !important;
+  font-size:11px !important;
+  font-weight:500 !important;
+  line-height:1.35 !important;
+  box-shadow:none !important;
+}
+/* Zwei klare Zeitstempel im Admin-Modus, jeweils in eigener Zeile. */
+.raid-card .admin-player-timestamps{
+  display:grid !important;
+  grid-template-columns:minmax(0,1fr) !important;
+  gap:4px !important;
+  margin:8px 0 9px !important;
+  padding:7px 9px !important;
+  border:1px solid rgba(145,164,185,.16) !important;
+  border-radius:7px !important;
+  background:rgba(8,15,23,.42) !important;
+  color:#aeb9c8 !important;
+  font-size:10px !important;
+  line-height:1.3 !important;
+}
+.raid-card .admin-player-timestamps div{
+  display:flex !important;
+  flex-wrap:wrap !important;
+  align-items:baseline !important;
+  column-gap:5px !important;
+  row-gap:1px !important;
+  min-width:0 !important;
+}
+.raid-card .admin-player-timestamps span{
+  color:#8795a8 !important;
+  font-weight:500 !important;
+}
+.raid-card .admin-player-timestamps strong{
+  display:inline !important;
+  margin:0 !important;
+  color:#d9c477 !important;
+  font-weight:650 !important;
+  overflow-wrap:anywhere !important;
+}
+.raid-card .admin-profile-control{
+  margin-top:7px !important;
+}
+</style>
+
+
+<style id="admin-offspec-plain-and-free-slot-row-height">
+/* Offspec bleibt eine ganz normale Textzeile – ohne Badge, Rahmen oder gelbe Fläche. */
+.raid-card:not(.offgame-event) .player-grid > .player-card.admin-managed .player-class-spec-stack .player-offspec-name{
+  display:block !important;
+  width:auto !important;
+  max-width:100% !important;
+  align-self:auto !important;
+  margin:3px 0 0 !important;
+  padding:0 !important;
+  border:0 !important;
+  border-radius:0 !important;
+  background:none !important;
+  box-shadow:none !important;
+  color:#aeb9c8 !important;
+  font-size:11px !important;
+  font-weight:500 !important;
+  line-height:1.3 !important;
+  white-space:normal !important;
+}
+
+/* Grid-Zeilen richten alle freien Plätze automatisch an der höchsten
+   angemeldeten Charakterkarte derselben Zeile aus. */
+.raid-card:not(.offgame-event) .player-grid{
+  align-items:stretch !important;
+  grid-auto-rows:1fr !important;
+}
+.raid-card:not(.offgame-event) .player-grid > .player-card.free-slot-card{
+  display:flex !important;
+  flex-direction:column !important;
+  align-self:stretch !important;
+  box-sizing:border-box !important;
+  height:auto !important;
+  min-height:100% !important;
+  max-height:none !important;
+  padding:13px 14px 12px !important;
+}
+.raid-card:not(.offgame-event) .player-grid > .player-card.free-slot-card > .empty-slot{
+  flex:1 1 auto !important;
+  width:100% !important;
+  height:auto !important;
+  min-height:100% !important;
+  max-height:none !important;
+  box-sizing:border-box !important;
+}
+@media(max-width:520px){
+  .raid-card:not(.offgame-event) .player-grid > .player-card.free-slot-card{
+    height:auto !important;
+    min-height:100% !important;
+    max-height:none !important;
+  }
+}
+</style>
+
+
+<style id="admin-card-aligned-details">
+/* Keine ADMIN-Plakette auf Raid-Charakterkarten. */
+.raid-card .player-grid > .player-card.admin-managed .admin-profile-badge{
+  display:none !important;
+}
+/* Für jede Karte denselben reservierten Platz für Klasse, Spec und Offspec. */
+.raid-card:not(.offgame-event) .player-grid > .player-card.admin-managed .player-detail-row{
+  min-height:54px !important;
+  align-items:center !important;
+  box-sizing:border-box !important;
+}
+.raid-card:not(.offgame-event) .player-grid > .player-card.admin-managed .player-class-spec-stack{
+  min-height:50px !important;
+  display:flex !important;
+  flex-direction:column !important;
+  justify-content:flex-start !important;
+  gap:2px !important;
+  box-sizing:border-box !important;
+}
+.raid-card:not(.offgame-event) .player-grid > .player-card.admin-managed .player-offspec-name{
+  margin-top:3px !important;
+  padding:0 !important;
+  border:0 !important;
+  border-radius:0 !important;
+  background:transparent !important;
+  box-shadow:none !important;
+  color:#aeb9c8 !important;
+  font-size:11px !important;
+  font-weight:500 !important;
+  line-height:1.25 !important;
+}
+/* Timestamp-Boxen starten dadurch in jeder Karte auf gleicher Höhe. */
+.raid-card:not(.offgame-event) .player-grid > .player-card.admin-managed .admin-player-timestamps{
+  margin-top:5px !important;
+  min-height:55px !important;
+  box-sizing:border-box !important;
+}
+</style>
+
+
+<style id="admin-fixed-offspec-row-alignment">
+/* Jede Admin-Charakterkarte erhält exakt denselben Platz für Klasse, Spec und Offspec. */
+.raid-card:not(.offgame-event) .player-grid > .player-card.admin-managed .player-detail-row{
+  display:flex !important;
+  align-items:center !important;
+  justify-content:space-between !important;
+  height:62px !important;
+  min-height:62px !important;
+  max-height:62px !important;
+  box-sizing:border-box !important;
+  overflow:visible !important;
+}
+.raid-card:not(.offgame-event) .player-grid > .player-card.admin-managed .player-class-spec-stack{
+  display:grid !important;
+  grid-template-rows:16px 15px 15px !important;
+  align-content:center !important;
+  align-items:center !important;
+  gap:1px !important;
+  height:49px !important;
+  min-height:49px !important;
+  max-height:49px !important;
+  box-sizing:border-box !important;
+  overflow:visible !important;
+}
+.raid-card:not(.offgame-event) .player-grid > .player-card.admin-managed .player-class-name,
+.raid-card:not(.offgame-event) .player-grid > .player-card.admin-managed .player-spec-name,
+.raid-card:not(.offgame-event) .player-grid > .player-card.admin-managed .player-offspec-name{
+  display:block !important;
+  height:15px !important;
+  min-height:15px !important;
+  max-height:15px !important;
+  margin:0 !important;
+  padding:0 !important;
+  border:0 !important;
+  border-radius:0 !important;
+  background:transparent !important;
+  box-shadow:none !important;
+  line-height:15px !important;
+  white-space:nowrap !important;
+  overflow:hidden !important;
+  text-overflow:ellipsis !important;
+}
+.raid-card:not(.offgame-event) .player-grid > .player-card.admin-managed .player-class-name{
+  color:#e0e6ef !important;
+  font-size:12px !important;
+  font-weight:700 !important;
+}
+.raid-card:not(.offgame-event) .player-grid > .player-card.admin-managed .player-spec-name{
+  color:#b8c4d2 !important;
+  font-size:11px !important;
+  font-weight:550 !important;
+}
+.raid-card:not(.offgame-event) .player-grid > .player-card.admin-managed .player-offspec-name{
+  color:#aeb9c8 !important;
+  font-size:11px !important;
+  font-weight:500 !important;
+}
+.raid-card:not(.offgame-event) .player-grid > .player-card.admin-managed .player-offspec-empty{
+  visibility:hidden !important;
+}
+.raid-card:not(.offgame-event) .player-grid > .player-card.admin-managed .admin-player-timestamps{
+  margin-top:5px !important;
+  min-height:55px !important;
+  height:55px !important;
+  box-sizing:border-box !important;
 }
 </style>
 
@@ -8879,5 +9145,174 @@ select.admin-status-select option:checked,
 select.admin-status-select:focus {
   outline: 1px solid rgba(218,174,90,.55) !important;
   outline-offset: 1px !important;
+}
+
+/* Admin-Ansicht: Offspec und Aktualisierungsdatum klar lesbar */
+.rk-offspec-name{
+  display:block;
+  margin-top:5px;
+  padding:4px 7px;
+  border-radius:6px;
+  color:#f1d47a;
+  background:rgba(207,163,55,.13);
+  border:1px solid rgba(207,163,55,.25);
+  font-size:12px;
+  font-weight:700;
+  line-height:1.35;
+  white-space:normal;
+}
+.rk-primary-spec{display:block;font-size:13px;font-weight:750;color:#f0f3f7}
+.rk-updated-cell{min-width:132px}
+.rk-updated-cell strong{display:block;color:#dce5ed;font-size:11px;line-height:1.4;font-weight:650}
+.rk-updated-label{display:block;margin-bottom:4px;color:#d4b65d;font-size:9px;font-weight:800;letter-spacing:.5px;text-transform:uppercase}
+.rk-table th,.rk-table td{padding:15px 11px}
+.rk-table td{font-size:13px}
+.raid-card .player-offspec-name{
+  display:block !important;
+  width:fit-content;
+  max-width:100%;
+  margin-top:5px !important;
+  padding:4px 7px;
+  border:1px solid rgba(207,163,55,.28);
+  border-radius:6px;
+  color:#f2d47a !important;
+  background:rgba(207,163,55,.13);
+  font-size:12px !important;
+  font-weight:700 !important;
+  line-height:1.35 !important;
+  white-space:normal !important;
+  overflow:visible !important;
+  text-overflow:clip !important;
+}
+.raid-card .player-spec-name{
+  font-size:12px !important;
+  line-height:1.35 !important;
+  white-space:normal !important;
+  overflow:visible !important;
+  text-overflow:clip !important;
+}
+.raid-card .admin-managed .player-detail-row{align-items:flex-start !important;min-height:62px}
+.raid-card .admin-managed .player-class-spec-stack{gap:4px}
+.raid-card .admin-managed .admin-profile-control{margin-top:13px;padding-top:10px;border-top:1px solid rgba(207,163,55,.18)}
+.raid-card .admin-managed .admin-profile-label{font-size:11px;letter-spacing:.7px}
+.raid-card .admin-managed .admin-control-row{gap:9px}
+.raid-card .admin-managed .admin-control-row select{min-height:38px;font-size:13px}
+.raid-card .admin-managed .admin-inline-remove{min-width:38px;min-height:38px}
+@media(max-width:700px){
+  .rk-updated-cell strong{font-size:10px}
+  .rk-table th,.rk-table td{padding:11px 7px}
+}
+</style>
+
+
+<style id="admin-character-card-layout-final-fix">
+/* Admin-Charakterkarten: Spezialisierungen und Änderungsdatum bekommen eigene Zeilen. */
+.raid-card:not(.offgame-event) .player-grid > .player-card.admin-managed{
+  box-sizing:border-box !important;
+  height:auto !important;
+  min-height:252px !important;
+  max-height:none !important;
+  padding:14px 14px 12px !important;
+  overflow:visible !important;
+  display:flex !important;
+  flex-direction:column !important;
+  gap:0 !important;
+}
+.raid-card:not(.offgame-event) .player-grid > .player-card.admin-managed .player-card-top{
+  flex:0 0 auto !important;
+  margin:0 0 9px !important;
+}
+.raid-card:not(.offgame-event) .player-grid > .player-card.admin-managed .player-profile-main{
+  flex:0 0 auto !important;
+  margin:0 0 10px !important;
+  min-height:28px !important;
+}
+.raid-card:not(.offgame-event) .player-grid > .player-card.admin-managed .player-detail-row{
+  display:flex !important;
+  flex:0 0 auto !important;
+  align-items:flex-start !important;
+  justify-content:space-between !important;
+  min-height:0 !important;
+  margin:0 !important;
+  padding:10px 0 0 !important;
+  border-top:1px solid rgba(178,193,211,.14) !important;
+  overflow:visible !important;
+}
+.raid-card:not(.offgame-event) .player-grid > .player-card.admin-managed .player-class-spec-stack{
+  display:flex !important;
+  flex:1 1 auto !important;
+  min-width:0 !important;
+  flex-direction:column !important;
+  align-items:flex-start !important;
+  justify-content:flex-start !important;
+  gap:5px !important;
+  overflow:visible !important;
+}
+.raid-card:not(.offgame-event) .player-grid > .player-card.admin-managed .player-class-name,
+.raid-card:not(.offgame-event) .player-grid > .player-card.admin-managed .player-spec-name{
+  display:block !important;
+  max-width:100% !important;
+  white-space:normal !important;
+  overflow:visible !important;
+  text-overflow:clip !important;
+}
+.raid-card:not(.offgame-event) .player-grid > .player-card.admin-managed .player-offspec-name{
+  position:static !important;
+  display:inline-flex !important;
+  align-items:center !important;
+  align-self:flex-start !important;
+  width:auto !important;
+  max-width:100% !important;
+  box-sizing:border-box !important;
+  margin:3px 0 0 !important;
+  padding:4px 8px !important;
+  border-radius:6px !important;
+  border:1px solid rgba(207,163,55,.34) !important;
+  background:rgba(207,163,55,.13) !important;
+  color:#f4d77e !important;
+  font-size:11px !important;
+  font-weight:750 !important;
+  line-height:1.35 !important;
+  white-space:normal !important;
+  overflow-wrap:anywhere !important;
+  overflow:visible !important;
+  text-overflow:clip !important;
+}
+/* Ein ggf. vorhandenes Änderungsdatum bleibt unter den Spezialisierungen und wird nicht überlagert. */
+.raid-card:not(.offgame-event) .player-grid > .player-card.admin-managed [class*="updated"],
+.raid-card:not(.offgame-event) .player-grid > .player-card.admin-managed [class*="edited"],
+.raid-card:not(.offgame-event) .player-grid > .player-card.admin-managed [class*="bearbeitet"]{
+  position:static !important;
+  display:block !important;
+  flex:0 0 auto !important;
+  margin:5px 0 0 !important;
+  line-height:1.35 !important;
+  white-space:normal !important;
+}
+.raid-card:not(.offgame-event) .player-grid > .player-card.admin-managed .admin-profile-control{
+  flex:0 0 auto !important;
+  width:100% !important;
+  box-sizing:border-box !important;
+  margin:12px 0 0 !important;
+  padding:8px 9px 9px !important;
+}
+.raid-card:not(.offgame-event) .player-grid > .player-card.admin-managed .admin-status-select{
+  min-height:36px !important;
+  height:36px !important;
+  font-size:12px !important;
+}
+.raid-card:not(.offgame-event) .player-grid > .player-card.admin-managed .admin-inline-remove{
+  flex-basis:36px !important;
+  width:36px !important;
+  min-width:36px !important;
+  height:36px !important;
+  min-height:36px !important;
+}
+@media(max-width:600px){
+  .raid-card:not(.offgame-event) .player-grid > .player-card.admin-managed{
+    min-height:252px !important;
+    height:auto !important;
+    max-height:none !important;
+  }
 }
 </style>
