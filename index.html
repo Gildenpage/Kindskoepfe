@@ -5355,16 +5355,85 @@ function updateRaidSignupCharacter(){
   if(roleEl)roleEl.value=c.role||"";
 }
 
+function confirmOldRaidSignupItemLevel(characterKey){
+  if(!raidSignupContext)return;
+  raidSignupContext.ilvlConfirmedForCharId=String(characterKey);
+  saveRaidkaderSignup();
+}
+
+async function editSelectedRaidSignupCharacter(characterId){
+  // Bei der Raid-Anmeldung liegt die bereits geprüfte PIN auch im
+  // Anmeldekontext. Falls die Profil-Session im UI-Zustand nicht verfügbar
+  // ist, verwenden wir diese bestehende Anmeldung statt erneut einzuloggen.
+  let logged=getLoggedInRaidProfile();
+  if(!logged && raidSignupContext?.player && raidSignupContext?.pin){
+    logged={player:raidSignupContext.player,pin:raidSignupContext.pin};
+    saveRaidProfileSession(logged);
+  }
+  if(!logged){alert("Deine Profilanmeldung konnte nicht übernommen werden. Bitte öffne die Raid-Anmeldung erneut.");return;}
+  raidKaderManagePlayer=logged.player;
+  raidKaderManagePin=logged.pin;
+  raidKaderVerifiedPlayer=logged.player;
+  raidKaderVerifiedPin=logged.pin;
+  if(!characterId){
+    await openLoggedInRaidkaderManage();
+    return;
+  }
+  const {data,error}=await supabaseClient.rpc("get_my_raidkader",{
+    p_player_name:logged.player,
+    p_pin:logged.pin
+  });
+  if(error){alert("Charakter konnte nicht zum Bearbeiten geöffnet werden: "+error.message);return;}
+  const row=(Array.isArray(data)?data:[]).find(r=>Number(r.id)===Number(characterId));
+  if(!row){alert("Der Charakter wurde nicht gefunden. Bitte öffne deine Charakterverwaltung.");return;}
+  raidKaderManagePlayer=logged.player;
+  raidKaderManagePin=logged.pin;
+  raidKaderVerifiedPlayer=logged.player;
+  raidKaderVerifiedPin=logged.pin;
+  closeModal();
+  openRaidkaderEdit(row);
+}
+
 async function saveRaidkaderSignup(){
   if(!raidSignupContext)return;
 
   const {type,id,pin,player,characters}=raidSignupContext;
   const idx=Number(document.getElementById("signupCharacterSelect")?.value||0);
   const c=characters[idx];
-  const status=document.getElementById("signupStatus")?.value;
+  const status=document.getElementById("signupStatus")?.value || raidSignupContext.pendingStatus || "confirmed";
 
   if(!c){
     alert("Bitte einen Charakter auswählen.");
+    return;
+  }
+
+  // Vor einer Raid-Anmeldung wird geprüft, ob die Gegenstandsstufe dieses
+  // Charakters seit mehr als zehn Tagen nicht aktualisiert wurde.
+  const rosterRow=(c.id!==undefined && c.id!==null
+    ? raidKaderRows.find(r=>Number(r.id)===Number(c.id))
+    : null) || raidKaderRows.find(r=>
+        String(r.character_name||"").trim().toLowerCase()===String(c.character_name||c.character||"").trim().toLowerCase() &&
+        String(r.player_name||"").trim().toLowerCase()===String(player||"").trim().toLowerCase()
+      );
+  const itemLevelUpdatedAt=rosterRow?.updated_at||rosterRow?.created_at||c.updated_at||c.created_at||null;
+  const itemLevelEditAge=itemLevelUpdatedAt ? (Date.now()-new Date(itemLevelUpdatedAt).getTime())/86400000 : null;
+  const characterKey=String(c.id??c.character_name??idx);
+  if(type==="raid" && Number.isFinite(itemLevelEditAge) && itemLevelEditAge>10 && raidSignupContext.ilvlConfirmedForCharId!==characterKey){
+    raidSignupContext.pendingStatus=status;
+    openModal(`<div class="rk-ilvl-check-modal">
+      <h2>⚔️ Gegenstandsstufe überprüfen</h2>
+      <p class="muted">Bevor du dich für diesen Raid anmeldest, überprüfe bitte deine hinterlegte Gegenstandsstufe.</p>
+      <div class="rk-ilvl-check-details">
+        <div><span>Charakter</span><strong>${escapeHTML(c.character_name||c.character||"Unbekannt")}</strong></div>
+        <div><span>Gegenstandsstufe</span><strong>${escapeHTML(String(rosterRow?.item_level??c.item_level??c.itemLevel??"Nicht hinterlegt"))}</strong></div>
+        <div><span>Zuletzt bearbeitet</span><strong>${escapeHTML(formatAdminTimestamp(itemLevelUpdatedAt))}</strong></div>
+      </div>
+      <p class="rk-ilvl-check-hint">Deine Gegenstandsstufe wurde seit mehr als 10 Tagen nicht bearbeitet. Bitte überprüfe, ob sie noch aktuell ist, und ändere sie gegebenenfalls in deinem Charakterprofil.</p>
+      <div class="modal-actions rk-ilvl-check-actions">
+        <button class="btn btn-secondary" onclick="editSelectedRaidSignupCharacter(${Number(c.id)||0})">✏️ Char bearbeiten</button>
+        <button class="btn btn-primary" onclick="confirmOldRaidSignupItemLevel('${escapeJS(characterKey)}')">⚔️ Für Raid anmelden</button>
+      </div>
+    </div>`);
     return;
   }
 
@@ -9374,4 +9443,13 @@ select.admin-status-select:focus {
     max-height:none !important;
   }
 }
+
+.rk-ilvl-check-modal{max-width:620px;margin:0 auto}
+.rk-ilvl-check-details{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0;padding:14px;background:#0c141c;border:1px solid rgba(216,173,75,.38);border-radius:8px}
+.rk-ilvl-check-details>div{min-width:0;display:flex;flex-direction:column;gap:6px}
+.rk-ilvl-check-details span{color:var(--muted);font-size:12px}
+.rk-ilvl-check-details strong{color:var(--gold2);overflow-wrap:anywhere}
+.rk-ilvl-check-hint{padding:12px 14px;background:rgba(216,173,75,.09);border-left:3px solid var(--gold);border-radius:5px;line-height:1.55}
+.rk-ilvl-check-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:10px}
+@media(max-width:560px){.rk-ilvl-check-details{grid-template-columns:1fr}.rk-ilvl-check-actions{flex-direction:column-reverse}.rk-ilvl-check-actions .btn{width:100%}}
 </style>
