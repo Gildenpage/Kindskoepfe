@@ -5375,6 +5375,13 @@ async function editSelectedRaidSignupCharacter(characterId){
   raidKaderManagePin=logged.pin;
   raidKaderVerifiedPlayer=logged.player;
   raidKaderVerifiedPin=logged.pin;
+  // Die bereits geladenen Charaktere im Raidprofil behalten, damit die
+  // Anmeldung nach dem Bearbeiten nicht mit einer leeren Charakterliste startet.
+  saveRaidProfileSession({
+    player: logged.player,
+    pin: logged.pin,
+    characters: Array.isArray(raidSignupContext?.characters) ? raidSignupContext.characters : (logged.characters||[])
+  });
   if(!characterId){
     await openLoggedInRaidkaderManage();
     return;
@@ -6097,6 +6104,9 @@ async function openLoggedInRaidkaderManage(){
   });
   if(error){alert("Verwaltung konnte nicht geöffnet werden: "+error.message);return;}
   const characters=Array.isArray(data)?data:[];
+  // Nach dem Bearbeiten immer die aktuelle Charakterliste in der aktiven
+  // Profil-Sitzung hinterlegen. openSignup greift beim Zurückkehren darauf zu.
+  saveRaidProfileSession({player:logged.player,pin:logged.pin,characters});
 
   raidKaderManagePlayer=logged.player;
   raidKaderManagePin=logged.pin;
